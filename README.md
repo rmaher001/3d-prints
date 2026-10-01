@@ -13,6 +13,7 @@ Collection of 3D printing projects and modifications.
 | [esp32-c6-c4001-enclosure](./esp32-c6-c4001-enclosure) | ESP32-S3 C4001 enclosure modded for ESP32-C6 (extended length, added bosses, taller Z) |
 | [garage-street-bt-proxy-carrier](./garage-street-bt-proxy-carrier) | Carrier + desiccant basket for an Olimex ESP32-POE-ISO-EA in 1.5″ PVC conduit |
 | [g6-pro-entry-spacer](./g6-pro-entry-spacer) | UniFi G6 Pro doorbell entry spacers with angled cable channels (15°/20°/25°) |
+| [kitchen-hub-enclosure](./kitchen-hub-enclosure) | Nest Hub Max-style enclosure for a kitchen iPad 6, with speaker and voice board in the base (design stage) |
 | [olimex-esp32-poe-iso-ea-case](./olimex-esp32-poe-iso-ea-case) | Case for Olimex ESP32-POE-ISO-EA Rev M (garage-bluetooth-proxy-poe) |
 | [unvr-brackets](./unvr-brackets) | UNVR anti-tip wall brackets |
 | [usw-cooling-stand](./usw-cooling-stand) | Cooling stand for UniFi USW switches |
