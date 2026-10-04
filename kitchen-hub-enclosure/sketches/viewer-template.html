@@ -1,0 +1,64 @@
+<title>Kitchen Hub Sketch</title>
+<style>
+/* layout: full-bleed 3D viewport, small caption bar over the bottom edge */
+:root{--bg:#e9e8e4;--ink:#23252a;--mute:#6a6d74;--panel:#f6f5f2;--line:#cfcdc6;--accent:#b4572b;--font:"Instrument Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1c1f;--ink:#e8e7e3;--mute:#9a9ca3;--panel:#26272b;--line:#3a3b40;--accent:#e08a5c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1c1f;--ink:#e8e7e3;--mute:#9a9ca3;--panel:#26272b;--line:#3a3b40;--accent:#e08a5c;color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden}
+#wrap{position:relative;height:100%}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;align-items:center;justify-content:space-between;padding:.75rem 16px calc(.75rem + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--panel) 88%,transparent);border-top:1px solid var(--line)}
+.views{display:flex;gap:.4rem;flex-wrap:wrap}
+button{font:inherit;font-size:.8rem;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:.35rem .7rem;cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+button:hover,button:focus-visible{border-color:var(--accent);outline:none}
+.meta{font-family:var(--mono);font-size:.72rem;color:var(--mute);min-width:0}
+.tag{position:absolute;top:0;left:0;padding:.9rem 16px;font-size:.8rem;color:var(--mute)}
+.tag b{color:var(--ink);font-weight:600}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=JetBrains+Mono&display=swap">
+<div id="wrap">
+  <canvas id="c"></canvas>
+  <div class="tag"><b>Rough proportions only.</b> Drag to turn, scroll to zoom.</div>
+  <div class="bar">
+    <div class="views"><button data-v="front">Front</button><button data-v="side">Side</button><button data-v="back">Back</button><button data-v="top">Top</button><button data-v="three">3/4</button><button id="xr" aria-pressed="false">X-ray</button></div>
+    <div class="meta">251 W × 133 D × 202 H mm (Hub Max: 250 × 101 × 183) · everything inside the base · X-ray shows voice board, 3" driver, amp, power, iPad switch</div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const DATA=__DATA__;
+const cv=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(30,1,10,5000);
+S.add(new THREE.HemisphereLight(0xffffff,0x8a8a90,.9));
+const d1=new THREE.DirectionalLight(0xffffff,.8);d1.position.set(-300,500,600);S.add(d1);
+const d2=new THREE.DirectionalLight(0xffffff,.3);d2.position.set(400,200,-500);S.add(d2);
+const g=new THREE.Group();S.add(g);
+for(const k in DATA){const p=DATA[k];
+  const v=new Float32Array(p.v.length);
+  for(let i=0;i<p.v.length;i+=3){v[i]=p.v[i];v[i+1]=p.v[i+2];v[i+2]=-p.v[i+1];}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(v,3));geo.setIndex(p.f);geo.computeVertexNormals();
+  const m=new THREE.MeshStandardMaterial({color:p.color,roughness:k==='screen'?.25:.7,metalness:0});
+  if(k==='led'){m.emissive=new THREE.Color(0xffc070);m.emissiveIntensity=.8}
+  const mesh=new THREE.Mesh(geo,m);if(k==='pod'||k==='frame'){m.transparent=true;(window.xMats=window.xMats||[]).push(m);mesh.renderOrder=2}g.add(mesh);}
+g.position.set(0,-95,0);
+const tgt=new THREE.Vector3(0,0,0);let az=.55,el=.28,dist=720;
+const views={front:[0,.05,640],side:[Math.PI/2,.05,640],back:[Math.PI,.05,640],top:[0,1.45,640],three:[.55,.28,720]};
+function place(){cam.position.set(tgt.x+dist*Math.cos(el)*Math.sin(az),tgt.y+dist*Math.sin(el),tgt.z+dist*Math.cos(el)*Math.cos(az));cam.lookAt(tgt);R.render(S,cam)}
+function size(){const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();place()}
+addEventListener('resize',size);
+function bg(){R.setClearColor(getComputedStyle(document.body).backgroundColor)}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{bg();place()});
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;az-=(e.clientX-drag[0])*.008;el=Math.max(-.2,Math.min(1.5,el+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];place()});
+cv.addEventListener('pointerup',()=>drag=null);
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(300,Math.min(1600,dist*(1+e.deltaY*.001)));place()},{passive:false});
+document.getElementById('xr').onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',on);xMats.forEach(m=>{m.opacity=on?.28:1;m.depthWrite=!on;m.needsUpdate=true});place()};
+document.querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>{[az,el,dist]=views[b.dataset.v];place()});
+bg();size();
+</script>
