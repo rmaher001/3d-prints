@@ -51,7 +51,7 @@ json.dump({k:{'color':c,'v':np.round(m.vertices,2).ravel().tolist(),'f':m.faces.
 t=open(__import__('os').path.join(__import__('os').path.dirname(__file__),'viewer-template.html')).read()
 t=t.replace('<title>Kitchen Hub Sketch</title>','<title>Kitchen Hub Lenovo Round Back</title>')
 t=t.replace('251 W × 133 D × 202 H mm (Hub Max: 250 × 101 × 183) · everything inside the base · X-ray shows voice board, 3" driver, amp, power, iPad switch',
-  '%d W × %d D × %d H mm (Hub Max: 250 × 101 × 183) · Lenovo Tab Plus Gen 2 in a charcoal frame, 26 mm deep to cover its speaker · mic pinholes in the top border · X-ray: plug at the top left, cable down the left border and along the bottom border into the base, steel plate'%tuple(d))
+  '%d W × %d D × %d H mm (Hub Max: 250 × 101 × 183) · Lenovo Tab Plus Gen 2 in a charcoal frame 12 mm deep, bezel 6 mm top/bottom and 10 mm sides; a cover on the back hides its speaker · mic pinholes in the top border · X-ray: plug at the top left, cable down the left border and along the bottom border into the base, steel plate'%tuple(d))
 t=t.replace("roughness:k==='screen'?.25:.7","roughness:k==='display'?.25:(k==='pod'?1:.6)")
 t=t.replace('__DATA__',open('sketch14.json').read())
 open('kitchen-hub-lenovo-round.html','w').write(t); print(len(t)//1024,'KB')
