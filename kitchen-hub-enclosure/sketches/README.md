@@ -11,3 +11,6 @@ and a self-contained HTML viewer into the current folder; run it from a scratch 
   sides in line with the tablet's side speakers.
 
 Run with the shared tools venv: `~/3d-prints/tools/venv/bin/python lenovo_round_back.py`.
+- `lenovo_open_back.py`: nothing hidden: a thin charcoal edge frame (bezel and edges only, plug and
+  cable in the border), the round JBL unit and folded ring in view, leaning on a curved saddle on a
+  low weighted grey-heather plinth.
