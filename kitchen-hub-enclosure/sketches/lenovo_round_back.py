@@ -36,8 +36,9 @@ for i,x in enumerate((32,-47)):   # mic pinholes in the top border (Lenovo mics,
     h.apply_translation((x,3.5,H-0.45)); parts['mic%d'%i]=(place(h),'#9a9ca3')
 # Hub Max base, narrower than the screen, behind its lower part
 PW,PH,PD,r=200,128,136,8
-fy=lambda z: T/cs+(z-LIFT)*tn+(TB-T)/cs+r/cs+1   # base clears the bulge
+fy=lambda z: T/cs+(z-LIFT)*tn+r/cs+0.8          # base front sits against the frame back
 pod=hull_spheres([(sx*(PW/2-r),y,z) for sx in (-1,1) for (y,z) in [(fy(r),r),(fy(PH-r),PH-r),(PD-12-r,PH-r),(PD-r,r)]],r)
+pod=pod.difference(place(ycyl(77.5,TB+2,(0,TB/2+1,H/2),128)),engine='manifold')   # round pocket the speaker cover nests in
 parts['pod']=(pod,'#7c7e80')
 s=trimesh.creation.icosphere(subdivisions=1,radius=2.2)
 pl=parts['plug'][0].centroid
