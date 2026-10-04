@@ -31,8 +31,10 @@ Status: shape approved as a rough 3D sketch (2026-09-30). No printable model yet
   - A right-angle Lightning cable from the switch, hidden in a channel inside the
     slab's side frame (the port is on a short side in landscape), crossing into the
     base where the slab meets the fabric front. The port-side frame grows to about
-    12–14 mm for the plug; both sides match, so the slab is about 264 mm wide and
-    prints diagonally on the bed.
+    12–14 mm for the plug; both sides match, so the slab is about 264 mm wide. That
+    is wider than the 256 mm bed, and turning it diagonally does not help (any tilt
+    makes it take more room, not less), so the frame prints in two pieces joined
+    at a seam on the back.
 - **Power.** The brick's AC cord is the only cable, leaving the back through a strain
   relief. Brick → Zigbee USB switch → Lightning → iPad, so Home Assistant cycles the
   iPad's charging while the voice board and amplifier stay powered. The brick gets
