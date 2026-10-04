@@ -14,3 +14,6 @@ Run with the shared tools venv: `~/3d-prints/tools/venv/bin/python lenovo_round_
 - `lenovo_open_back.py`: nothing hidden: a thin charcoal edge frame (bezel and edges only, plug and
   cable in the border), the round JBL unit and folded ring in view, leaning on a curved saddle on a
   low weighted grey-heather plinth.
+- `lenovo_one_piece.py`: the open-back version as one glued body (frame back, back spine, plinth) with
+  no screws or steel; a magnetic front bezel lifts off to insert the tablet; the hollow plinth takes
+  sand or steel shot for weight.
