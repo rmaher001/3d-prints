@@ -40,11 +40,13 @@ for i,x in enumerate((32,-47)):   # mic pinholes in the top border (Lenovo mics,
     h=trimesh.creation.cylinder(radius=0.9,height=1.0,sections=16); h.apply_transform(trimesh.transformations.rotation_matrix(0,[1,0,0]))
     h.apply_translation((x,3.5,H-0.45)); parts['mic%d'%i]=(place(h),'#9a9ca3')
 # Hub Max base, narrower than the screen, behind its lower part
-PW,PH,PD,r=200,128,136,8
+ring_top=place(ycyl(76,TB,(0,TB/2,H/2),128)).bounds[1][2]
+PW,PD,r=200,136,8; PH=ring_top+6      # base rises just above the speaker grille so none of it shows from behind
+TOPD=44                               # slim top: depth behind the frame back at the top of the base
 fy=lambda z: T/cs+(z-LIFT)*tn+r/cs+0.8          # base front sits against the frame back
-pod=hull_spheres([(sx*(PW/2-r),y,z) for sx in (-1,1) for (y,z) in [(fy(r),r),(fy(PH-r),PH-r),(PD-12-r,PH-r),(PD-r,r)]],r)
+pod=hull_spheres([(sx*(PW/2-r),y,z) for sx in (-1,1) for (y,z) in [(fy(r),r),(fy(PH-r),PH-r),(fy(PH-r)+TOPD,PH-r),(PD-r,r)]],r)
 pod=pod.difference(place(ycyl(77.5,TB+2,(0,TB/2+1,H/2),128)),engine='manifold')   # round pocket the speaker cover nests in
-inner=hull_spheres([(sx*(PW/2-r),y,z) for sx in (-1,1) for (y,z) in [(fy(r),r),(fy(PH-r),PH-r),(PD-12-r,PH-r),(PD-r,r)]],r-3)
+inner=hull_spheres([(sx*(PW/2-r),y,z) for sx in (-1,1) for (y,z) in [(fy(r),r),(fy(PH-r),PH-r),(fy(PH-r)+TOPD,PH-r),(PD-r,r)]],r-3)
 chan=place(ycyl(70,300,(0,TB+150,H/2),128)).intersection(inner,engine='manifold')   # sound channel to the base's back, behind its fabric
 pod=pod.difference(chan,engine='manifold')
 parts['pod']=(pod,'#7c7e80')
