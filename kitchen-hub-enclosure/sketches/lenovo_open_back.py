@@ -39,7 +39,7 @@ parts['tablet']=(place(slab(TW,TT,TH,10,1.5,(0,FL+TT/2,TC))),'#e7e7e8')
 parts['display']=(place(slab(262,0.6,164,2,0.3,(0,FL-0.2,TC))),'#2f3a4a')
 parts['grille']=(place(ycyl(52,15.9,(0,yb+7.95,TC),128)),'#b9babc')
 parts['unit']=(place(ycyl(64,13,(0,yb+6.5,TC),128)),'#a3a5a8')
-parts['plug']=(place(trimesh.creation.box((7,8,10)).apply_translation((-TW/2-4,FL+TT/2+1,H-BT-14))),'#55575c')
+parts['plug']=(place(trimesh.creation.box((7,6,10)).apply_translation((-TW/2-4.2,T/2,H-BT-14))),'#55575c')   # right-angle plug, ~6 mm thick, inside the border
 for i,x in enumerate((32,-47)):
     h=trimesh.creation.cylinder(radius=0.9,height=1.0,sections=16); h.apply_translation((x,FL+TT/2,H-0.45)); parts['mic%d'%i]=(place(h),'#9a9ca3')
 # ring kickstand stays folded flat around the unit (in view); the tablet leans back onto a curved saddle on
@@ -49,9 +49,10 @@ parts['ring']=(place(ring),'#c9cbce')
 plinth=hull_spheres([(sx*(PLW/2-6),y,z) for sx in (-1,1) for y in (-12+6,PLD-12-6) for z in (6,PLH-6)],6)
 ledge=trimesh.creation.box((PLW+4,T+4,4)).apply_translation((0,T/2-1,PLH))   # shallow seat for the frame's bottom edge
 plinth=plinth.difference(ledge,engine='manifold')
-unit_env=place(ycyl(72.6,60,(0,yb+30,TC),160))                               # ring + unit envelope, along the tablet normal
+unit_env=place(ycyl(72.6,60,(0,yb+30,TC),384))                               # ring + unit envelope, along the tablet normal
 ring_low=place(ring).bounds[0][2]
-saddle=trimesh.creation.box((96,44,ring_low-PLH+16)).apply_translation((0,yb+24,PLH+(ring_low-PLH+16)/2-1))
+SH=ring_low-PLH+14
+saddle=hull_spheres([(sx*42,y,z) for sx in (-1,1) for y in (yb+6,yb+40) for z in (PLH-2,PLH+SH-4)],4)   # rounded block, then cupped to the unit
 saddle=saddle.difference(unit_env,engine='manifold').difference(place(trimesh.creation.box((W+10,T+0.6,H+10)).apply_translation((0,T/2,H/2))),engine='manifold')
 plinth=trimesh.boolean.union([plinth,saddle],engine='manifold')
 parts['pod']=(plinth,'#7c7e80')
