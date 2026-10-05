@@ -69,15 +69,26 @@ here=os.path.dirname(os.path.abspath(__file__))
 t=open(os.path.join(here,'viewer-template.html')).read()
 t=t.replace('<title>Kitchen Hub Sketch</title>','<title>Kitchen Hub Two Tone</title>')
 t=t.replace('251 W × 133 D × 202 H mm (Hub Max: 250 × 101 × 183) · everything inside the base · X-ray shows voice board, 3" driver, amp, power, iPad switch',
-  '%d W × %d D × %d H mm (Hub Max: 250 × 101 × 183) · iPad 6 in a slim frame, home button reachable · small base, brick at the outlet · charcoal frame; base in Hub Max Charcoal or Chalk fabric, or grey wood with a charcoal accent band · 17 × 10 mm cable slot at the back for a USB-C plug · removable bottom panel (4 screws, rubber feet) for access · X-ray: Lightning plug in the border, cable, Zigbee USB switch'%tuple(d))
+  '%d W × %d D × %d H mm (Hub Max: 250 × 101 × 183) · iPad 6 in a slim frame, home button reachable · small base, brick at the outlet · charcoal frame (echoes the dark upper cabinets); base A: light grey matte with fuzzy skin, B: brushed-metal grey, or your Chalk Hub Max colours; shown on a speckled grey counter · 17 × 10 mm cable slot at the back for a USB-C plug · removable bottom panel (4 screws, rubber feet) for access · X-ray: Lightning plug in the border, cable, Zigbee USB switch'%tuple(d))
 # colour schemes with a procedural wood grain on the frame and base
 schemes='''<div class="schemes" style="position:absolute;top:2.6rem;left:16px;display:flex;gap:.4rem;flex-wrap:wrap">
-<button data-s="0" aria-pressed="true">Hub Max Charcoal fabric</button><button data-s="1">Hub Max Chalk fabric</button><button data-s="2">Grey wood + accent band</button></div>'''
+<button data-s="0" aria-pressed="true">A · Light grey base</button><button data-s="1">B · Brushed metal base</button><button data-s="2">Your Chalk Hub Max colours</button></div>'''
 t=t.replace('<div class="bar">',schemes+'\n  <div class="bar">')
 js='''
-const SCHEMES=[{frame:{c:'#2b2b2d'},pod:{c:'#5d5f66',fabric:true},band:false},   // fabric colours sampled from a Hub Max photo
-               {frame:{c:'#2b2b2d'},pod:{c:'#b3b2ae',fabric:true},band:false},
-               {frame:{c:'#2b2b2d'},pod:{c:'#8f8a83',wood:true},band:true}];
+const SCHEMES=[{frame:{c:'#2b2b2d'},pod:{c:'#a9abad',fuzzy:true},band:false},     // A: Bambu PLA Matte Ash Gray, fuzzy skin
+               {frame:{c:'#2b2b2d'},pod:{c:'#9a9ea3',metal:true},band:false},     // B: metal-finish grey PLA
+               {frame:{c:'#2b2b2d'},pod:{c:'#b3b2ae',fabric:true},band:false}];   // reference: Chalk fabric colour
+function fuzz(hex){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=hex;g.fillRect(0,0,256,256);
+  for(let i=0;i<9000;i++){const v=Math.random()*.14-.07;g.fillStyle=v>0?`rgba(255,255,255,${v})`:`rgba(0,0,0,${-v})`;g.fillRect(Math.random()*256,Math.random()*256,1.5,1.5)}
+  const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(5,5);return tx}
+function brushed(hex){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=hex;g.fillRect(0,0,256,256);
+  for(let y=0;y<256;y++){const v=Math.random()*.12-.06;g.fillStyle=v>0?`rgba(255,255,255,${v})`:`rgba(0,0,0,${-v})`;g.fillRect(0,y,256,1)}
+  const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(2,2);return tx}
+// the counter: light grey quartz with black and white flecks
+(function(){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#bfc1c3';x.fillRect(0,0,512,512);
+  for(let i=0;i<2600;i++){const d=Math.random()<.55;x.fillStyle=d?'rgba(30,32,36,.85)':'rgba(255,255,255,.8)';const r=Math.random()*1.8+.4;x.beginPath();x.arc(Math.random()*512,Math.random()*512,r,0,7);x.fill()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,2);
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(900,600),new THREE.MeshStandardMaterial({map:t,roughness:.35,metalness:0}));pl.rotation.x=-Math.PI/2;pl.position.set(0,-2.2,-60);g.add(pl)})();
 function weave(hex){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=hex;g.fillRect(0,0,256,256);
   for(let y=0;y<256;y+=2)for(let x=0;x<256;x+=2){const v=Math.random()*.16-.08+(((x+y)>>1)%2?.03:-.03);g.fillStyle=v>0?`rgba(255,255,255,${v})`:`rgba(0,0,0,${-v})`;g.fillRect(x,y,2,2)}
   const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(6,6);return tx}
@@ -91,9 +102,10 @@ function boxUV(geo){const p=geo.attributes.position,n=geo.attributes.normal,uv=n
   geo.setAttribute('uv',new THREE.BufferAttribute(uv,2))}
 const byName={};g.children.forEach((m,i)=>{byName[Object.keys(DATA)[i]]=m});['frame','pod','accent'].forEach(k=>boxUV(byName[k].geometry));
 function apply(s){const S=SCHEMES[s];
-  const fm=byName.frame.material;fm.color.set(S.frame.c);fm.map=null;fm.needsUpdate=true;
-  const pm=byName.pod.material;pm.color.set(S.pod.fabric||S.pod.wood?'#b4b4b4':S.pod.c);pm.map=S.pod.fabric?weave(S.pod.c):(S.pod.wood?grain(S.pod.c):null);pm.needsUpdate=true;
-  const bm=byName.accent.material;bm.color.set(S.frame.c);bm.map=null;bm.needsUpdate=true;byName.accent.visible=S.band;place()}
+  const fm=byName.frame.material;fm.color.set(S.frame.c);fm.map=null;fm.roughness=.8;fm.needsUpdate=true;
+  const pm=byName.pod.material,P=S.pod;pm.color.set('#d0d0d0');pm.metalness=P.metal?.55:0;pm.roughness=P.metal?.38:.95;
+  pm.map=P.fuzzy?fuzz(P.c):P.metal?brushed(P.c):weave(P.c);pm.needsUpdate=true;
+  byName.accent.visible=S.band;place()}
 document.querySelectorAll('button[data-s]').forEach(b=>b.onclick=()=>{document.querySelectorAll('button[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));apply(+b.dataset.s)});
 apply(0);
 '''
