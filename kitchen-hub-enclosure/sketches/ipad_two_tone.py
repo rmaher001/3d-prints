@@ -35,6 +35,22 @@ base=hull_spheres([(sx*(PW/2-r),y,z) for sx in (-1,1) for (y,z) in [(fy(r),r),(f
 EX,EZ=10,10
 slot=hull_spheres([(EX+sx*6.5,y,EZ+sz*3) for sx in (-1,1) for sz in (-1,1) for y in (PD-24,PD+8)],2,2)   # 17 x 10 mm, 2 mm corners
 base=base.difference(slot,engine='manifold')
+# hollow base, open underneath; a removable 3 mm bottom panel closes it (4 screws into brass inserts, rubber feet on it)
+pts=[(sx*(PW/2-r),y,z) for sx in (-1,1) for (y,z) in [(fy(r),r),(fy(PH-r),PH-r),(PD-10-r,PH-r),(PD-r,r)]]
+inner=hull_spheres(pts,r-2.5)
+iv=inner.vertices; low=iv[iv[:,2]<30].copy(); low[:,2]=-5
+cavity=trimesh.convex.convex_hull(np.vstack([iv,low]))                        # inner volume, extended out through the bottom
+base=base.difference(cavity,engine='manifold')
+panel=cavity.intersection(trimesh.creation.box((600,600,3)).apply_translation((0,0,1.5)),engine='manifold')   # fills the opening, flush with the bottom
+panel.apply_translation(-panel.centroid); panel.apply_scale([0.996,0.994,1]); panel.apply_translation(cavity.intersection(trimesh.creation.box((600,600,3)).apply_translation((0,0,1.5)),engine='manifold').centroid)
+print('check: switch/base overlap mm3',round(base.intersection(parts['switch'][0] if 'switch' in parts else trimesh.creation.box((60,20,12)).apply_translation((40,60,12)),engine='manifold').volume,1),
+      '| panel/base overlap mm3',round(base.intersection(panel,engine='manifold').volume,2),'| shell cm3',round(base.volume/1000,1))
+parts['panel']=(panel,'#4a4846')
+pb=panel.bounds
+for i,(sx,sy) in enumerate(itertools.product((-1,1),repeat=2)):
+    cx=sx*(PW/2-22); cy=(pb[0][1]+pb[1][1])/2+sy*((pb[1][1]-pb[0][1])/2-14)
+    sc=trimesh.creation.cylinder(radius=1.6,height=10,sections=16); sc.apply_translation((cx,cy,5)); parts['screw%d'%i]=(sc,'#b8a36a')
+    ft=trimesh.creation.cylinder(radius=8,height=2,sections=32); ft.apply_translation((sx*(PW/2-30),cy,-1)); parts['foot%d'%i]=(ft,'#1a1a1a')
 parts['pod']=(base,'#8a8783')
 # accent band in the frame's tone, printed in the same job with the AMS (a 5 mm band a third of the way up)
 AZ=PH*0.32
@@ -53,7 +69,7 @@ here=os.path.dirname(os.path.abspath(__file__))
 t=open(os.path.join(here,'viewer-template.html')).read()
 t=t.replace('<title>Kitchen Hub Sketch</title>','<title>Kitchen Hub Two Tone</title>')
 t=t.replace('251 W × 133 D × 202 H mm (Hub Max: 250 × 101 × 183) · everything inside the base · X-ray shows voice board, 3" driver, amp, power, iPad switch',
-  '%d W × %d D × %d H mm (Hub Max: 250 × 101 × 183) · iPad 6 in a slim frame, home button reachable · small base, brick at the outlet · accent band on the base in the frame tone · 17 × 10 mm cable slot at the back for a USB-C plug · X-ray: Lightning plug in the border, cable, Zigbee USB switch'%tuple(d))
+  '%d W × %d D × %d H mm (Hub Max: 250 × 101 × 183) · iPad 6 in a slim frame, home button reachable · small base, brick at the outlet · accent band on the base in the frame tone · 17 × 10 mm cable slot at the back for a USB-C plug · removable bottom panel (4 screws, rubber feet) for access · X-ray: Lightning plug in the border, cable, Zigbee USB switch'%tuple(d))
 # colour schemes with a procedural wood grain on the frame and base
 schemes='''<div class="schemes" style="position:absolute;top:2.6rem;left:16px;display:flex;gap:.4rem;flex-wrap:wrap">
 <button data-s="0" aria-pressed="true">Grey wood base + charcoal frame</button><button data-s="1">Grey wood base + walnut frame</button><button data-s="2">Two shades of grey wood</button></div>'''
