@@ -22,7 +22,7 @@ pivot=np.array((0,0,LIFT)); Rm=trimesh.transformations.rotation_matrix(np.radian
 def place(m): m=m.copy(); m.apply_translation(pivot); m.apply_transform(Rm); return m
 parts={}
 parts['frame']=(place(slab(W,T,H,6,1.5,(0,T/2,H/2))),'#2b2b2d')
-parts['ipad']=(place(slab(IW-6,0.8,IH-6,9,0.3,(0,-0.3,H/2))),'#141518')
+parts['ipad']=(place(slab(IW-6,0.8,IH-14,9,0.3,(0,-0.3,H/2))),'#141518')   # frame lip: 3 mm over the sides (home button), 7 mm over the top and bottom
 parts['display']=(place(slab(197,0.8,148,2,0.3,(0,-0.6,H/2))),'#2f3a4a')
 hb=trimesh.creation.cylinder(radius=5.5,height=0.8,sections=48); hb.apply_transform(trimesh.transformations.rotation_matrix(np.pi/2,[1,0,0])); hb.apply_translation((IW/2-3-11,-0.75,H/2))
 parts['button']=(place(hb),'#1d1e21')
@@ -79,7 +79,7 @@ js='''
 const SCHEMES=[{frame:{c:'#2b2b2d'},pod:{c:'#a9abad',fuzzy:true},band:false},     // A: Bambu PLA Matte Ash Gray, fuzzy skin
                {frame:{c:'#2b2b2d'},pod:{c:'#9a9ea3',metal:true},band:false},     // B: metal-finish grey PLA
                {frame:{c:'#2b2b2d'},pod:{c:'#54585a',metal:true},band:false},     // C: Bambu PLA Metal Iron Gray Metallic (filamentcolors #4349)
-               {frame:{c:'#e6e4df'},pod:{c:'#a9abad',fuzzy:true},band:false},     // D: light matte frame (e.g. Bambu PLA Matte Ivory White) over an Ash Gray base
+               {frame:{c:'#e2ddd2'},pod:{c:'#a9abad',fuzzy:true},band:false},     // D: warm off-white matte frame (between Bambu PLA Matte Ivory White and Bone White) over an Ash Gray base
                {frame:{c:'#2b2b2d'},pod:{c:'#b3b2ae',fabric:true},band:false}];   // reference: Chalk fabric colour
 function fuzz(hex){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=hex;g.fillRect(0,0,256,256);
   for(let i=0;i<9000;i++){const v=Math.random()*.14-.07;g.fillStyle=v>0?`rgba(255,255,255,${v})`:`rgba(0,0,0,${-v})`;g.fillRect(Math.random()*256,Math.random()*256,1.5,1.5)}
