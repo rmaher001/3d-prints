@@ -70,15 +70,16 @@ here=os.path.dirname(os.path.abspath(__file__))
 t=open(os.path.join(here,'viewer-template.html')).read()
 t=t.replace('<title>Kitchen Hub Sketch</title>','<title>Kitchen Hub Two Tone</title>')
 t=t.replace('251 W × 133 D × 202 H mm (Hub Max: 250 × 101 × 183) · everything inside the base · X-ray shows voice board, 3" driver, amp, power, iPad switch',
-  '%d W × %d D × %d H mm (Hub Max: 250 × 101 × 183) · iPad 6 in a slim frame, home button reachable · small base, brick at the outlet · charcoal frame (echoes the dark upper cabinets); base A: light grey matte with fuzzy skin, B: brushed-metal grey, C: gunmetal (Iron Gray Metallic), or your Chalk Hub Max colours; shown on a speckled grey counter · 5 mm cable notch at the bottom of the back · removable bottom panel (4 screws, rubber feet) for access · X-ray: Lightning plug in the border, cable, Zigbee USB switch'%tuple(d))
+  '%d W × %d D × %d H mm (Hub Max: 250 × 101 × 183) · iPad 6 in a slim frame, home button reachable · small base, brick at the outlet · charcoal frame (echoes the dark upper cabinets); base A: light grey matte with fuzzy skin, B: brushed-metal grey, C: gunmetal (Iron Gray Metallic), D: light frame over a grey base like the Chalk Hub Max, or your Chalk Hub Max colours; shown on a speckled grey counter · 5 mm cable notch at the bottom of the back · removable bottom panel (4 screws, rubber feet) for access · X-ray: Lightning plug in the border, cable, Zigbee USB switch'%tuple(d))
 # colour schemes with a procedural wood grain on the frame and base
 schemes='''<div class="schemes" style="position:absolute;top:2.6rem;left:16px;display:flex;gap:.4rem;flex-wrap:wrap">
-<button data-s="0" aria-pressed="true">A · Light grey base</button><button data-s="1">B · Brushed metal base</button><button data-s="2">C · Gunmetal base</button><button data-s="3">Your Chalk Hub Max colours</button></div>'''
+<button data-s="0" aria-pressed="true">A · Light grey base</button><button data-s="1">B · Brushed metal base</button><button data-s="2">C · Gunmetal base</button><button data-s="3">D · Light frame, grey base (Hub Max Chalk style)</button><button data-s="4">Your Chalk Hub Max colours</button></div>'''
 t=t.replace('<div class="bar">',schemes+'\n  <div class="bar">')
 js='''
 const SCHEMES=[{frame:{c:'#2b2b2d'},pod:{c:'#a9abad',fuzzy:true},band:false},     // A: Bambu PLA Matte Ash Gray, fuzzy skin
                {frame:{c:'#2b2b2d'},pod:{c:'#9a9ea3',metal:true},band:false},     // B: metal-finish grey PLA
                {frame:{c:'#2b2b2d'},pod:{c:'#54585a',metal:true},band:false},     // C: Bambu PLA Metal Iron Gray Metallic (filamentcolors #4349)
+               {frame:{c:'#e6e4df'},pod:{c:'#a9abad',fuzzy:true},band:false},     // D: light matte frame (e.g. Bambu PLA Matte Ivory White) over an Ash Gray base
                {frame:{c:'#2b2b2d'},pod:{c:'#b3b2ae',fabric:true},band:false}];   // reference: Chalk fabric colour
 function fuzz(hex){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=hex;g.fillRect(0,0,256,256);
   for(let i=0;i<9000;i++){const v=Math.random()*.14-.07;g.fillStyle=v>0?`rgba(255,255,255,${v})`:`rgba(0,0,0,${-v})`;g.fillRect(Math.random()*256,Math.random()*256,1.5,1.5)}
