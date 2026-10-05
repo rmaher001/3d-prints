@@ -17,3 +17,6 @@ Run with the shared tools venv: `~/3d-prints/tools/venv/bin/python lenovo_round_
 - `lenovo_one_piece.py`: the open-back version as one glued body (frame back, back spine, plinth) with
   no screws or steel; a magnetic front bezel lifts off to insert the tablet; the hollow plinth takes
   sand or steel shot for weight.
+- `ipad_two_tone.py`: the iPad 6 version on the current plan (slim frame with the Lightning plug in its
+  border, small base with only the Zigbee switch, brick at the outlet), with a switch between three
+  two-tone wood schemes and an accent band on the base in the frame's tone.
