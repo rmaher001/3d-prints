@@ -87,7 +87,7 @@ function boxUV(geo){const p=geo.attributes.position,n=geo.attributes.normal,uv=n
    if(ax>=ay&&ax>=az){u=p.getZ(i);v=p.getY(i)}else if(ay>=az){u=p.getX(i);v=p.getZ(i)}else{u=p.getX(i);v=p.getY(i)}uv[2*i]=u/180;uv[2*i+1]=v/180}
   geo.setAttribute('uv',new THREE.BufferAttribute(uv,2))}
 const byName={};g.children.forEach((m,i)=>{byName[Object.keys(DATA)[i]]=m});['frame','pod','accent'].forEach(k=>boxUV(byName[k].geometry));
-function apply(s){['frame','pod','accent'].forEach(k=>{const o=SCHEMES[s][k==='accent'?'frame':k],m=byName[k].material;m.color.set(o.wood?'#ffffff':o.c);m.map=o.wood?grain(o.c):null;m.needsUpdate=true});place()}
+function apply(s){['frame','pod','accent'].forEach(k=>{const o=SCHEMES[s][k==='accent'?'frame':k],m=byName[k].material;m.color.set(o.wood?'#b4b4b4':o.c);m.map=o.wood?grain(o.c):null;m.needsUpdate=true});place()}
 document.querySelectorAll('button[data-s]').forEach(b=>b.onclick=()=>{document.querySelectorAll('button[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));apply(+b.dataset.s)});
 apply(0);
 '''

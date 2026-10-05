@@ -49,7 +49,7 @@ g.position.set(0,-95,0);
 const tgt=new THREE.Vector3(0,0,0);let az=.55,el=.28,dist=720;
 const views={front:[0,.05,640],side:[Math.PI/2,.05,640],back:[Math.PI,.05,640],top:[0,1.45,640],three:[.55,.28,720]};
 function place(){cam.position.set(tgt.x+dist*Math.cos(el)*Math.sin(az),tgt.y+dist*Math.sin(el),tgt.z+dist*Math.cos(el)*Math.cos(az));cam.lookAt(tgt);R.render(S,cam)}
-function size(){const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();place()}
+function size(){const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=cam.aspect<1?Math.min(80,2*Math.atan(Math.tan(15*Math.PI/180)/cam.aspect)*180/Math.PI):30;cam.updateProjectionMatrix();place()}   // keep the whole model in view on a portrait phone
 addEventListener('resize',size);
 function bg(){R.setClearColor(getComputedStyle(document.body).backgroundColor)}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{bg();place()});
