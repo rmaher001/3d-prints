@@ -31,6 +31,10 @@ parts['plug']=(place(trimesh.creation.box((7,6,10)).apply_translation((IW/2+4,T/
 PW,PH,PD,r=184,104,104,10
 fy=lambda z: T/cs+(z-LIFT)*tn+r/cs+0.8
 base=hull_spheres([(sx*(PW/2-r),y,z) for sx in (-1,1) for (y,z) in [(fy(r),r),(fy(PH-r),PH-r),(PD-10-r,PH-r),(PD-r,r)]],r)
+# cable exit at the back: a 17 x 10 mm slot with 2 mm corners, big enough to pass a USB-C plug (overmould up to ~15 x 8 mm)
+EX,EZ=10,10
+slot=hull_spheres([(EX+sx*6.5,y,EZ+sz*3) for sx in (-1,1) for sz in (-1,1) for y in (PD-24,PD+8)],2,2)   # 17 x 10 mm, 2 mm corners
+base=base.difference(slot,engine='manifold')
 parts['pod']=(base,'#8a8783')
 # accent band in the frame's tone, printed in the same job with the AMS (a 5 mm band a third of the way up)
 AZ=PH*0.32
@@ -42,14 +46,14 @@ s=trimesh.creation.icosphere(subdivisions=1,radius=2.2)
 pl=parts['plug'][0].centroid
 c1=place(trimesh.creation.box((1,1,1)).apply_translation((IW/2+4,T/2,BT/2))).centroid
 c2=place(trimesh.creation.box((1,1,1)).apply_translation((PW/2-20,T/2,BT/2))).centroid
-cab=[tuple(pl),tuple(c1),tuple(c2),(PW/2-20,45,12),(70,60,12),(10,60,12),(10,PD+8,10)]
+cab=[tuple(pl),tuple(c1),tuple(c2),(PW/2-20,45,12),(70,60,12),(EX,60,12),(EX,PD-4,EZ),(EX,PD+10,EZ)]
 parts['cable']=(trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s.vertices+np.array(a),s.vertices+np.array(b)])) for a,b in zip(cab,cab[1:])]),'#222327')
 b=trimesh.util.concatenate([m for m,_ in parts.values()]).bounds; d=np.round(b[1]-b[0]); print('bbox W x D x H mm',d)
 here=os.path.dirname(os.path.abspath(__file__))
 t=open(os.path.join(here,'viewer-template.html')).read()
 t=t.replace('<title>Kitchen Hub Sketch</title>','<title>Kitchen Hub Two Tone</title>')
 t=t.replace('251 W × 133 D × 202 H mm (Hub Max: 250 × 101 × 183) · everything inside the base · X-ray shows voice board, 3" driver, amp, power, iPad switch',
-  '%d W × %d D × %d H mm (Hub Max: 250 × 101 × 183) · iPad 6 in a slim frame, home button reachable · small base, brick at the outlet · accent band on the base in the frame tone · X-ray: Lightning plug in the border, cable, Zigbee USB switch'%tuple(d))
+  '%d W × %d D × %d H mm (Hub Max: 250 × 101 × 183) · iPad 6 in a slim frame, home button reachable · small base, brick at the outlet · accent band on the base in the frame tone · 17 × 10 mm cable slot at the back for a USB-C plug · X-ray: Lightning plug in the border, cable, Zigbee USB switch'%tuple(d))
 # colour schemes with a procedural wood grain on the frame and base
 schemes='''<div class="schemes" style="position:absolute;top:2.6rem;left:16px;display:flex;gap:.4rem;flex-wrap:wrap">
 <button data-s="0" aria-pressed="true">Grey wood base + charcoal frame</button><button data-s="1">Grey wood base + walnut frame</button><button data-s="2">Two shades of grey wood</button></div>'''
