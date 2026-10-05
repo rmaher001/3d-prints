@@ -85,8 +85,8 @@ function fuzz(hex){const c=document.createElement('canvas');c.width=c.height=256
 function brushed(hex){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=hex;g.fillRect(0,0,256,256);
   for(let y=0;y<256;y++){const v=Math.random()*.12-.06;g.fillStyle=v>0?`rgba(255,255,255,${v})`:`rgba(0,0,0,${-v})`;g.fillRect(0,y,256,1)}
   const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(2,2);return tx}
-// the counter: light grey quartz with black and white flecks
-(function(){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#bfc1c3';x.fillRect(0,0,512,512);
+// the counter: mid-grey quartz with black and white flecks (colour sampled from Richard's kitchen photos)
+(function(){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#929497';x.fillRect(0,0,512,512);
   for(let i=0;i<2600;i++){const d=Math.random()<.55;x.fillStyle=d?'rgba(30,32,36,.85)':'rgba(255,255,255,.8)';const r=Math.random()*1.8+.4;x.beginPath();x.arc(Math.random()*512,Math.random()*512,r,0,7);x.fill()}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,2);
   const pl=new THREE.Mesh(new THREE.PlaneGeometry(900,600),new THREE.MeshStandardMaterial({map:t,roughness:.35,metalness:0}));pl.rotation.x=-Math.PI/2;pl.position.set(0,-2.2,-60);g.add(pl)})();
