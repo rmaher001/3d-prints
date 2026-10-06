@@ -15,7 +15,7 @@ def slab(w,t,h,r,edge,c):
     return hull_spheres(pts,edge,2)
 TILT=15; LIFT=26
 IW,IH,IT=240,169.5,7.5
-BS,BT=12,6; W,H=IW+2*BS,IH+2*BT      # 12 mm side borders (Lightning plug on one side, matched on the other), 6 mm top/bottom
+BS,BT=12,8; W,H=IW+2*BS,IH+2*BT      # 12 mm side borders (Lightning plug on one side, matched on the other), 8 mm top/bottom: with the lips (3 sides, 7 top/bottom) the visible frame is 15 mm all round
 T=12                                   # frame depth: iPad 7.5 + front lip + back wall
 tn=np.tan(np.radians(TILT)); cs=np.cos(np.radians(TILT))
 pivot=np.array((0,0,LIFT)); Rm=trimesh.transformations.rotation_matrix(np.radians(-TILT),[1,0,0],pivot)
