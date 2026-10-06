@@ -15,18 +15,44 @@ def slab(w,t,h,r,edge,c):
     return hull_spheres(pts,edge,2)
 TILT=15; LIFT=26
 IW,IH,IT=240,169.5,7.5
-BS,BT=12,8; W,H=IW+2*BS,IH+2*BT      # 12 mm side borders (Lightning plug on one side, matched on the other), 8 mm top/bottom: with the lips (3 sides, 7 top/bottom) the visible frame is 15 mm all round
-T=12                                   # frame depth: iPad 7.5 + front lip + back wall
+LIP=2                                  # frame lip over the iPad's edge, all round
+BS,BT=8,8; W,H=IW+2*BS,IH+2*BT         # 8 mm border outside the iPad + 2 mm lip = 10 mm of visible frame all round
+FL,BK=1.5,1.5; T=FL+IT+BK              # depth 10.5: front lip + iPad 7.5 + back
 tn=np.tan(np.radians(TILT)); cs=np.cos(np.radians(TILT))
 pivot=np.array((0,0,LIFT)); Rm=trimesh.transformations.rotation_matrix(np.radians(-TILT),[1,0,0],pivot)
 def place(m): m=m.copy(); m.apply_translation(pivot); m.apply_transform(Rm); return m
+def box(x0,x1,y0,y1,z0,z1): return trimesh.creation.box((x1-x0,y1-y0,z1-z0)).apply_translation(((x0+x1)/2,(y0+y1)/2,(z0+z1)/2))
 parts={}
-parts['frame']=(place(slab(W,T,H,6,1.5,(0,T/2,H/2))),'#2b2b2d')
-parts['ipad']=(place(slab(IW-6,0.8,IH-14,9,0.3,(0,-0.3,H/2))),'#141518')   # frame lip: 3 mm over the sides (home button), 7 mm over the top and bottom
+# Lightning: port in the middle of the iPad's short edge on the home-button side. A right-angle "L" plug sticks out
+# ~6 mm and turns down along the edge; the cable runs down the side border, along the bottom border, and into the base.
+X0=IW/2; ZC=BT+IH/2; YC=FL+IT/2
+PLUG=dict(out=6.0,thick=7.0,len=22.0)  # nominal L-plug body; measure the real cable before the print
+CAB=4.5                                # cable channel, for a ~3.5 mm cable
+pocket=box(X0+0.2,X0+0.2+PLUG['out']+0.4,YC-PLUG['thick']/2-0.3,YC+PLUG['thick']/2+0.3,ZC-PLUG['len']/2-0.3,ZC+PLUG['len']/2+0.3)
+xb=-(184/2-20)                         # where the cable drops into the base (left of centre, behind the frame)
+ch_side=box(X0+0.4,X0+0.4+CAB,YC-CAB/2,YC+CAB/2,BT/2-CAB/2,ZC)
+ch_bot=box(xb-CAB/2,X0+0.4+CAB,YC-CAB/2,YC+CAB/2,BT/2-CAB/2,BT/2+CAB/2)
+ch_out=box(xb-CAB/2,xb+CAB/2,YC-CAB/2,T+1,BT/2-CAB/2,BT/2+CAB/2)   # out through the frame's back into the base
+cav=trimesh.boolean.union([pocket,ch_side,ch_bot,ch_out],engine='manifold')
+outer=slab(W,T,H,4,1.2,(0,T/2,H/2))
+ipad_cav=slab(IW+0.5,IT+0.3,IH+0.5,10,0.5,(0,YC,H/2))
+frame=outer.difference(trimesh.boolean.union([cav,ipad_cav],engine='manifold'),engine='manifold')
+parts['frame']=(place(frame),'#2b2b2d')
+parts['ipad']=(place(slab(IW-2*LIP,0.8,IH-2*LIP,9,0.3,(0,-0.3,H/2))),'#141518')   # the iPad's black border inside the 2 mm lip
 parts['display']=(place(slab(197,0.8,148,2,0.3,(0,-0.6,H/2))),'#2f3a4a')
-hb=trimesh.creation.cylinder(radius=5.5,height=0.8,sections=48); hb.apply_transform(trimesh.transformations.rotation_matrix(np.pi/2,[1,0,0])); hb.apply_translation((IW/2-3-11,-0.75,H/2))
+hb=trimesh.creation.cylinder(radius=5.5,height=0.8,sections=48); hb.apply_transform(trimesh.transformations.rotation_matrix(np.pi/2,[1,0,0])); hb.apply_translation((IW/2-10.75,-0.75,H/2))
 parts['button']=(place(hb),'#1d1e21')
-parts['plug']=(place(trimesh.creation.box((7,6,10)).apply_translation((IW/2+4,T/2,H/2))),'#55575c')
+plug=box(X0+0.4,X0+0.4+PLUG['out'],YC-PLUG['thick']/2,YC+PLUG['thick']/2,ZC-PLUG['len']/2,ZC+PLUG['len']/2)
+parts['plug']=(place(plug),'#55575c')
+s_=trimesh.creation.icosphere(subdivisions=1,radius=1.75)
+cpts=[(X0+0.4+CAB/2,YC,ZC-PLUG['len']/2),(X0+0.4+CAB/2,YC,BT/2),(xb,YC,BT/2),(xb,T+0.5,BT/2)]
+cab_local=trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s_.vertices+np.array(a),s_.vertices+np.array(b)])) for a,b in zip(cpts,cpts[1:])])
+# fit checks, in the frame's own coordinates
+fr_local=frame
+wall_side=W/2-(X0+0.2+PLUG['out']+0.4); wall_bot=BT/2-CAB/2
+print('check: plug clear of the frame mm3',round(fr_local.intersection(plug,engine='manifold').volume,3),
+      '| cable clear of the frame mm3',round(fr_local.intersection(trimesh.boolean.union(list(cab_local.split()),engine='manifold'),engine='manifold').volume,3),
+      '| outer wall beside the plug',round(wall_side,2),'mm | wall under the cable',round(wall_bot,2),'mm | depth',T,'mm')
 # small Hub Max base: narrower than the frame, behind its lower part; holds only the Zigbee USB switch
 PW,PH,PD,r=184,104,104,10
 fy=lambda z: T/cs+(z-LIFT)*tn+r/cs+0.8
@@ -60,17 +86,15 @@ band.apply_translation(-band.centroid); band.apply_scale([1.006,1.012,1.0]); ban
 parts['accent']=(band,'#2b2b2d')
 parts['switch']=(trimesh.creation.box((60,20,12)).apply_translation((40,60,12)),'#7a3b8a')
 s=trimesh.creation.icosphere(subdivisions=1,radius=2.2)
-pl=parts['plug'][0].centroid
-c1=place(trimesh.creation.box((1,1,1)).apply_translation((IW/2+4,T/2,BT/2))).centroid
-c2=place(trimesh.creation.box((1,1,1)).apply_translation((PW/2-20,T/2,BT/2))).centroid
-cab=[tuple(pl),tuple(c1),tuple(c2),(PW/2-20,45,12),(70,60,12),(EX,60,12),(EX,PD-12,EZ+2),(EX,PD+10,EZ+2)]
-parts['cable']=(trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s.vertices+np.array(a),s.vertices+np.array(b)])) for a,b in zip(cab,cab[1:])]),'#222327')
+ce=place(trimesh.creation.box((1,1,1)).apply_translation((xb,T+0.5,BT/2))).centroid
+cab_in=[tuple(ce),(xb,45,12),(40,60,12),(EX,60,12),(EX,PD-12,EZ+2),(EX,PD+10,EZ+2)]
+parts['cable']=(trimesh.util.concatenate([place(cab_local)]+[trimesh.convex.convex_hull(np.vstack([s.vertices+np.array(a),s.vertices+np.array(b)])) for a,b in zip(cab_in,cab_in[1:])]),'#222327')
 b=trimesh.util.concatenate([m for m,_ in parts.values()]).bounds; d=np.round(b[1]-b[0]); print('bbox W x D x H mm',d)
 here=os.path.dirname(os.path.abspath(__file__))
 t=open(os.path.join(here,'viewer-template.html')).read()
 t=t.replace('<title>Kitchen Hub Sketch</title>','<title>Kitchen Hub Two Tone</title>')
 t=t.replace('251 W × 133 D × 202 H mm (Hub Max: 250 × 101 × 183) · everything inside the base · X-ray shows voice board, 3" driver, amp, power, iPad switch',
-  '%d W × %d D × %d H mm (Hub Max: 250 × 101 × 183) · iPad 6 in a slim frame, home button reachable · small base, brick at the outlet · charcoal frame (echoes the dark upper cabinets); base A: light grey matte with fuzzy skin, B: brushed-metal grey, C: gunmetal (Iron Gray Metallic), D: light frame over a grey base like the Chalk Hub Max, or your Chalk Hub Max colours; shown on a speckled grey counter · 5 mm cable notch at the bottom of the back · removable bottom panel (4 screws, rubber feet) for access · X-ray: Lightning plug in the border, cable, Zigbee USB switch'%tuple(d))
+  '%d W × %d D × %d H mm (Hub Max: 250 × 101 × 183) · iPad 6 in a 10 mm frame (10.5 mm deep), home button reachable, L-shaped Lightning plug in the side border with a cable channel down and along the bottom into the base · small base, brick at the outlet · charcoal frame (echoes the dark upper cabinets); base A: light grey matte with fuzzy skin, B: brushed-metal grey, C: gunmetal (Iron Gray Metallic), D: light frame over a grey base like the Chalk Hub Max, or your Chalk Hub Max colours; shown on a speckled grey counter · 5 mm cable notch at the bottom of the back · removable bottom panel (4 screws, rubber feet) for access · X-ray: Lightning plug in the border, cable, Zigbee USB switch'%tuple(d))
 # colour schemes with a procedural wood grain on the frame and base
 schemes='''<div class="schemes" style="position:absolute;top:2.6rem;left:16px;display:flex;gap:.4rem;flex-wrap:wrap">
 <button data-s="0" aria-pressed="true">A · Light grey base</button><button data-s="1">B · Brushed metal base</button><button data-s="2">C · Gunmetal base</button><button data-s="3">D · Light frame, grey base (Hub Max Chalk style)</button><button data-s="4">Your Chalk Hub Max colours</button></div>'''
