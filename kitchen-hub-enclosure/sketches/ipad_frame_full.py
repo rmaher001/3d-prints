@@ -14,7 +14,7 @@ RC, RF, RB, RIM = 4.0, 1.5, 2.0, 3.0               # outer corner radius, front 
 SLOT, INW, CAB = 6.0, 1.5, 4.5                     # plug slot depth, inner wall, cable groove
 XI = IW / 2 + CL                                   # inside face of the frame on the port side
 YB = -CL                                           # inside face along the bottom
-xb = -(184 / 2 - 20)                               # where the cable goes back into the base
+xb = 184 / 2 - 20                                  # where the cable goes back into the base: its port-side end, past the corner
 
 def rounded(p, r): return p.buffer(-r, join_style='round').buffer(r, join_style='round')
 def box(x0, x1, y0, y1, z0, z1): return trimesh.creation.box((x1-x0, y1-y0, z1-z0)).apply_translation(((x0+x1)/2, (y0+y1)/2, (z0+z1)/2))
@@ -52,8 +52,18 @@ frame = trimesh.boolean.difference([frame] + cuts, engine=E)
 cpoly = env.buffer(-RIM - 0.2, join_style='round')
 cover = layered(lambda z: cpoly.buffer(-(1.0 - np.sqrt(max(1.0 - (z - (T - 1.0))**2, 0))) if z > T - 1.0 else 0, join_style='round'),
                 sorted(set(np.r_[[IPB], np.linspace(T - 1.0, T, 9)].round(4))))
-hole = trimesh.creation.cylinder(radius=3.2, height=10, sections=32); hole.apply_translation((xb, (gy0 + gy1) / 2, T))
-cover = trimesh.boolean.difference([cover, hole], engine=E)
+notch = box(xb - CAB / 2 - 0.5, xb + CAB / 2 + 0.5, YB - B - 1, gy1 + 0.5, IPB - 1, T + 1)     # open at the bottom edge: lay the cable in
+# pads the base screws into: 4 x 12 mm, 3.5 mm proud of the cover, 2.2 mm pilots 5 mm deep for BT2.6x8 self-tapping screws
+PADH = 3.5
+PADS = [(sx * 60.0, py) for sx in (-1, 1) for py in (22.0, 58.0)]
+pads = []
+for (px, py) in PADS:
+    c = trimesh.creation.cylinder(radius=6, height=PADH, sections=48); c.apply_translation((px, py, T + PADH / 2 - 0.01)); pads.append(c)
+cover = trimesh.boolean.union([cover] + pads, engine=E)
+pilots = []
+for (px, py) in PADS:
+    c = trimesh.creation.cylinder(radius=1.1, height=5.0, sections=24); c.apply_translation((px, py, T + PADH - 2.5 + 0.01)); pilots.append(c)
+cover = trimesh.boolean.difference([cover, notch] + pilots, engine=E)
 
 # fit checks
 ipad_local = box(-IW/2, IW/2, 0, IH, FL, IPB)
@@ -78,7 +88,7 @@ plug = trimesh.util.concatenate([box(XI - 7, XI + 0.1, PORT - 3.85, PORT + 3.85,
 parts['plug'] = (place(plug), '#e8e8e8')
 # base: Ash Gray, behind the frame's lower part, hollow with a removable bottom panel
 PW, PH, PD, r = 184, 104, 104, 10
-fy = lambda z: T / cs + (z - LIFT) * tn + r / cs + 0.8
+fy = lambda z: (T + PADH) / cs + (z - LIFT) * tn + r / cs + 0.2   # base front seats on the pads
 def hull_spheres(centers, rad, sub=3):
     s = trimesh.creation.icosphere(subdivisions=sub, radius=rad)
     return trimesh.convex.convex_hull(np.vstack([s.vertices + np.array(c) for c in centers]))
@@ -87,19 +97,28 @@ base = hull_spheres(pts, r)
 inner = hull_spheres(pts, r - 2.5); iv = inner.vertices; low = iv[iv[:, 2] < 30].copy(); low[:, 2] = -5
 base = base.difference(trimesh.convex.convex_hull(np.vstack([iv, low])), engine=E)
 entry = place_pt((xb, (gy0 + gy1) / 2, T))                                 # cable leaves the cover here
-tube = trimesh.creation.cylinder(radius=3.2, height=40, sections=32)
-tube.apply_transform(trimesh.transformations.rotation_matrix(np.radians(90 - TILT), [1, 0, 0])); tube.apply_translation(entry + np.array((0, 20 * cs, -20 * np.sin(np.radians(TILT)))))
-base = base.difference(tube, engine=E)                                     # matching hole in the base's front
+print('screw tip clearance to the iPad mm', round(T + PADH + 0.2 + 2.5 - 8 - IPB, 2), '| pilot floor above the cover front mm', round(T + PADH - 5 - IPB, 2))
+base = base.difference(box(xb - CAB / 2 - 0.5, xb + CAB / 2 + 0.5, -5, 45, -5, entry[2] + 3.5), engine=E)   # matching slot up from the bottom edge
+screws = []
+for (px, py) in PADS:                                                         # clearance holes and the screws, driven from inside the base
+    a = place_pt((px, py, T + PADH)); n = place_pt((px, py, T + PADH + 1.0)) - a
+    h = trimesh.creation.cylinder(radius=1.5, height=12, sections=24); h.apply_transform(trimesh.geometry.align_vectors((0, 0, 1), n)); h.apply_translation(a + n * 3)
+    base = base.difference(h, engine=E)
+    sc = trimesh.creation.cylinder(radius=1.3, height=8, sections=16); sc.apply_transform(trimesh.geometry.align_vectors((0, 0, 1), n)); sc.apply_translation(a + n * (4 - 5))
+    hd = trimesh.creation.cylinder(radius=2.5, height=2.6, sections=24); hd.apply_transform(trimesh.geometry.align_vectors((0, 0, 1), n)); hd.apply_translation(a + n * (3 + 0.2 + 1.3))
+    screws.append(sc); screws.append(hd)
 base = base.difference(hull_spheres([(10, y, z) for y in (PD - 24, PD + 8) for z in (-4, 3)], 2.5, 2), engine=E)   # notch out the back
+print('base overlaps cover+pads mm3', round(base.intersection(place(cover), engine=E).volume, 2))
 parts['base'] = (base, '#7f878e')
 parts['switch'] = (box(10, 70, 50, 70, 3, 15), '#7a3b8a')
+parts['screws'] = (trimesh.util.concatenate(screws), '#c9a227')
 # cable: plug -> down the side groove -> along the bottom groove -> through the cover into the base -> switch; brick cable out the notch
 cz = (FL + IPB) / 2
 local = [(XI + 3, PORT - 18, cz), ((gx0 + gx1) / 2, PORT - 22, cz), ((gx0 + gx1) / 2, (gy0 + gy1) / 2, cz), (xb, (gy0 + gy1) / 2, cz), (xb, (gy0 + gy1) / 2, T + 1)]
-wp = [place_pt(p) for p in local] + [np.array((xb, 45, 12)), np.array((10, 55, 9))]
+wp = [place_pt(p) for p in local] + [np.array((xb, 45, 12)), np.array((70, 55, 9))]
 s = trimesh.creation.icosphere(subdivisions=1, radius=1.75)
 parts['cable'] = (trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s.vertices + a, s.vertices + b])) for a, b in zip(wp, wp[1:])]), '#d9482b')
-bp = [np.array((70, 60, 9)), np.array((10, 60, 6)), np.array((10, PD - 12, 4)), np.array((10, PD + 30, 4))]
+bp = [np.array((10, 60, 9)), np.array((10, 60, 6)), np.array((10, PD - 12, 4)), np.array((10, PD + 30, 4))]
 parts['power'] = (trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s.vertices + a, s.vertices + b])) for a, b in zip(bp, bp[1:])]), '#1c1c1e')
 b = trimesh.util.concatenate([m for m, _ in parts.values()]).bounds; d = np.round(b[1] - b[0]); print('bbox W x D x H mm', d)
 
@@ -109,7 +128,7 @@ t = t.replace('<title>Kitchen Hub Sketch</title>', '<title>Kitchen Hub Full Desi
 t = t.replace('<b>Rough proportions only.</b> Drag to turn, scroll to zoom.',
   '<b>Full design.</b> Charcoal frame and cover · Ash Gray base · <span style="color:#d9482b">red = iPad cable</span>, black = power from the brick. Exploded pulls the cover off the back; X-ray sees through the frame and base.')
 t = t.replace('251 W × 133 D × 202 H mm (Hub Max: 250 × 101 × 183) · everything inside the base · X-ray shows voice board, 3" driver, amp, power, iPad switch',
-  '%d W × %d D × %d H mm · frame 11 mm round the screen, 11.5 deep, every edge rounded · L plug in a slot at the port, cable behind a 1.5 mm inner wall down the side and along the bottom, through the cover into the base, to the Zigbee switch (purple) · screws still to place' % tuple(d))
+  '%d W × %d D × %d H mm · frame 11 mm round the screen, 11.5 deep, every edge rounded · L plug in a slot at the port, cable behind a 1.5 mm inner wall down the side and along the bottom, through a slot in the cover and base into the base at its port-side end, to the Zigbee switch (purple) · base held by 4 BT2.6x8 screws (gold) from inside into pads on the cover · cover-to-frame screws still to place' % tuple(d))
 t = t.replace('if(k===\'pod\'||k===\'frame\')', 'if(k===\'base\'||k===\'frame\'||k===\'cover\')')
 t = t.replace('<button id="xr" aria-pressed="false">X-ray</button>', '<button id="xr" aria-pressed="false">X-ray</button><button id="ex" aria-pressed="false">Exploded</button><button id="ce">Cable exit</button>')
 ex3 = (float(entry[0]), float(entry[2]), float(-entry[1]))
