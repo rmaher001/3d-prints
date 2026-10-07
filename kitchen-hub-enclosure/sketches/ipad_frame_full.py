@@ -98,7 +98,11 @@ inner = hull_spheres(pts, r - 2.5); iv = inner.vertices; low = iv[iv[:, 2] < 30]
 base = base.difference(trimesh.convex.convex_hull(np.vstack([iv, low])), engine=E)
 entry = place_pt((xb, (gy0 + gy1) / 2, T))                                 # cable leaves the cover here
 print('screw tip clearance to the iPad mm', round(T + PADH + 0.2 + 2.5 - 8 - IPB, 2), '| pilot floor above the cover front mm', round(T + PADH - 5 - IPB, 2))
-base = base.difference(box(xb - CAB / 2 - 0.5, xb + CAB / 2 + 0.5, -5, 45, -5, entry[2] + 3.5), engine=E)   # matching slot up from the bottom edge
+# opening in the base's front wall only where the frame hides it: 18 x 10 mm, big enough to pass the USB-A plug
+nrm = place_pt((xb, (gy0 + gy1) / 2, T + 1.0)) - entry
+win = box(-9, 9, -5, 5, -12, 30); win.apply_transform(trimesh.geometry.align_vectors((0, 0, 1), nrm)); win.apply_translation(entry + nrm * 0)
+win.apply_translation((0, 0, max(0.0, LIFT + 1.0 - (entry[2] - 5))))   # keep its lower edge above the frame's bottom edge
+base = base.difference(win, engine=E)
 screws = []
 for (px, py) in PADS:                                                         # clearance holes and the screws, driven from inside the base
     a = place_pt((px, py, T + PADH)); n = place_pt((px, py, T + PADH + 1.0)) - a
