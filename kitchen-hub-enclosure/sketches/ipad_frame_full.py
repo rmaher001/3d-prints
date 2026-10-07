@@ -110,13 +110,18 @@ t = t.replace('<b>Rough proportions only.</b> Drag to turn, scroll to zoom.',
   '<b>Full design.</b> Charcoal frame and cover · Ash Gray base · <span style="color:#d9482b">red = iPad cable</span>, black = power from the brick. Exploded pulls the cover off the back; X-ray sees through the frame and base.')
 t = t.replace('251 W × 133 D × 202 H mm (Hub Max: 250 × 101 × 183) · everything inside the base · X-ray shows voice board, 3" driver, amp, power, iPad switch',
   '%d W × %d D × %d H mm · frame 11 mm round the screen, 11.5 deep, every edge rounded · L plug in a slot at the port, cable behind a 1.5 mm inner wall down the side and along the bottom, through the cover into the base, to the Zigbee switch (purple) · screws still to place' % tuple(d))
-t = t.replace('if(k===\'pod\'||k===\'frame\')', 'if(k===\'base\'||k===\'frame\')')
-t = t.replace('<button id="xr" aria-pressed="false">X-ray</button>', '<button id="xr" aria-pressed="false">X-ray</button><button id="ex" aria-pressed="false">Exploded</button>')
+t = t.replace('if(k===\'pod\'||k===\'frame\')', 'if(k===\'base\'||k===\'frame\'||k===\'cover\')')
+t = t.replace('<button id="xr" aria-pressed="false">X-ray</button>', '<button id="xr" aria-pressed="false">X-ray</button><button id="ex" aria-pressed="false">Exploded</button><button id="ce">Cable exit</button>')
+ex3 = (float(entry[0]), float(entry[2]), float(-entry[1]))
 js = '''
+document.getElementById('ce').onclick=function(){const xr=document.getElementById('xr');if(xr.getAttribute('aria-pressed')!=='true')xr.click();
+  tgt.set(EXX,EXY+g.position.y,EXZ);az=Math.PI+0.55;el=0.32;dist=230;place()};
+document.querySelectorAll('button[data-v]').forEach(b=>b.addEventListener('click',()=>{tgt.set(0,0,0);place()}));   // the standard views re-centre
 (function(){const keys=Object.keys(DATA),cov=g.children[keys.indexOf('cover')];let on=false;
  document.getElementById('ex').onclick=function(){on=!on;this.setAttribute('aria-pressed',on);
   const a=15*Math.PI/180;cov.position.set(0,on?-60*Math.sin(a):0,on?-60*Math.cos(a):0);place()}})();
 '''
+js = js.replace('EXX', '%.1f' % ex3[0]).replace('EXY', '%.1f' % ex3[1]).replace('EXZ', '%.1f' % ex3[2])
 t = t.replace("bg();size();", "bg();size();" + js)
 D = {k: {'color': c, 'v': np.round(m.vertices, 2).ravel().tolist(), 'f': m.faces.ravel().tolist()} for k, (m, c) in parts.items()}
 t = t.replace('__DATA__', json.dumps(D, separators=(',', ':')))
