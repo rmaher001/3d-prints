@@ -4,7 +4,8 @@
 # The iPad is held by a 2.5 mm contact band at the front of the pocket wall; behind that the wall steps back 1.2 mm
 # all round so no side button is ever pressed, wherever it sits. The plug sits in a slot at the port, its cable runs
 # in a groove down the port side and along the bottom to the base. Pilot holes take BT2.6x8 screws through the cover.
-# Writes frame.stl (frame coordinates, front face at z=0) and frame-standing.stl (stood on its bottom edge, turned 45 deg).
+# Writes frame.stl (frame coordinates, front face at z=0), frame-standing.stl and cover-standing.stl (each stood on its
+# bottom edge, turned 45 deg: neither fits the 256 mm bed flat).
 import numpy as np, trimesh
 from shapely.geometry import box as sbox
 E = 'manifold'
@@ -90,8 +91,11 @@ for x, y in pilots:
 cover = trimesh.boolean.difference([cover] + ccuts, engine=E)
 print('cover watertight', cover.is_watertight, '| overlaps frame mm3', round(cover.intersection(frame, engine=E).volume, 3),
       '| size', np.round(cover.bounds[1] - cover.bounds[0], 1))
-cp = cover.copy(); cp.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0])); cp.apply_translation(-cp.bounds[0])
-cp.export('cover-print.stl')                                                                       # back face down on the plate
+cs_ = cover.copy()                                 # 267 x 196 does not fit the 256 bed flat: stand it like the frame
+cs_.apply_transform(trimesh.transformations.rotation_matrix(np.radians(90), [1, 0, 0]))
+cs_.apply_transform(trimesh.transformations.rotation_matrix(np.radians(45), [0, 0, 1]))
+cs_.apply_translation(-cs_.bounds[0]); cs_.export('cover-standing.stl')
+print('cover standing footprint x height', np.round(cs_.bounds[1] - cs_.bounds[0], 1))
 
 # ---- assembly preview: frame face down, cover lifted 40 mm off its back, the plug and the cable to the base
 cable_pts = [(IW / 2 + 11, PORT, (FL + IPB) / 2), (IW / 2 + 11, PORT - 28, (FL + IPB) / 2), ((gx0 + gx1) / 2, (gy0 + gy1) / 2, (FL + IPB) / 2),
