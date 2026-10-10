@@ -143,17 +143,17 @@ for n, m in halves.items():
     assert fp[0] <= 245 and fp[1] <= 245, (n, fp)
     print(f'{n}: {fp[0]:.1f} x {fp[1]:.1f} on the bed, {fp[2]:.1f} thick, {len(held)} screws')
 
-# ---- fit-test pair, flat on the smooth plate: the connector side of the frame as a C (seen from the back: the whole left
-# side with both corners, the bottom out past the cable exit and its screw, a top arm out to its screw) and the matching
-# C of the back cover with the cable notch. Lay in the iPad, plug and cable, screw the cover on (3 screws), and check
+# ---- fit-test pair, flat on the smooth plate: the connector half of the frame (seen from the back: the whole left side
+# with both corners, top and bottom out just past the middle) and the matching half of the back cover with the cable
+# notch. Lay in the iPad, plug and cable, screw the cover on (4 screws), and check
 # the route from the plug to the back exit before the 10-hour frame.
 def c_region(x_bot, y_bot, x_side, x_top, y_top):
     return trimesh.boolean.union([box(x_bot, 200, -200, y_bot, -5, T + 5), box(x_side, 200, -200, 400, -5, T + 5),
                                   box(x_top, 200, y_top, 400, -5, T + 5)], engine=E)
-fc = frame.intersection(c_region(-6.0, 20.0, 105.0, 80.0, 150.0), engine=E)
-cc = cover.intersection(c_region(-6.0, 15.0, 100.0, 80.0, 155.0), engine=E)
-held = [p for p in pilots if (p[0] > -6 and p[1] < 15) or p[0] > 100 or (p[0] > 80 and p[1] > 155)]
-assert len(held) == 3, held                        # bottom (0), side (port, upper) and top (90) screws
+fc = frame.intersection(c_region(-6.0, 20.0, 105.0, -6.0, 150.0), engine=E)
+cc = cover.intersection(c_region(-6.0, 15.0, 100.0, -6.0, 155.0), engine=E)
+held = [p for p in pilots if (p[0] > -6 and p[1] < 15) or p[0] > 100 or (p[0] > -6 and p[1] > 155)]
+assert len(held) == 4, held                        # bottom (0), side (port, upper), top (0 and 90) screws
 for n, m, back in (('fit-test-frame', fc, False), ('fit-test-cover', cc, True)):
     assert m.is_watertight and len(m.split(only_watertight=False)) == 1, n
     m = mirrored(m)
