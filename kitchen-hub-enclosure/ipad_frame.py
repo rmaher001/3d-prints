@@ -1,5 +1,5 @@
 # Kitchen hub: the one-piece iPad 6 frame, sized for the SUNGUY L plug (14.4 mm from the port face to the back of the elbow).
-# Equal 16.5 mm border round the iPad on all four sides. The screen lip is bevelled 45 deg (3 mm over the glass at the
+# Equal 17.5 mm border round the iPad on all four sides. The screen lip is bevelled 45 deg (3 mm over the glass at the
 # front, 1.5 mm where the iPad bears on it) so it prints without supports when the frame stands on its long edge.
 # The iPad is held by a 2.5 mm contact band at the front of the pocket wall; behind that the wall steps back 1.2 mm
 # all round so no side button is ever pressed, wherever it sits. The plug sits in a slot at the port, its cable runs
@@ -9,16 +9,20 @@
 import numpy as np, trimesh
 from shapely.geometry import box as sbox
 E = 'manifold'
+# Modelled with the port at +x and the front face at z=0, which seen from the front is the LEFT. Every export goes
+# through mirrored() so that, seen from the front, the port, plug slot, cable channel and exit are at the lower RIGHT.
+def mirrored(m):
+    m = m.copy(); m.apply_transform(trimesh.transformations.reflection_matrix([0, 0, 0], [1, 0, 0])); return m
 IW, IH, IT = 240.0, 169.5, 7.6                     # iPad 6: Apple's 240 x 169.5 confirmed by caliper (2026-10-10);
 DCL = 0.2                                          # thickness 7.6 by caliper (hard to read, Apple says 7.5), plus DCL
 PZ = 3.5                                           # Lightning port centre from the front glass (caliper), centred on the edge
-CL, B = 0.5, 16.0                                  # clearance round the iPad, border outside the pocket
+CL, B = 0.5, 17.0                                  # clearance round the iPad, border outside the pocket (17: room for the plug)
 LIPC, FL = 1.5, 1.5                                # lip overlap where the iPad bears on it, lip thickness
 T = FL + IT + DCL + 2.5                            # 11.8 deep: lip + iPad + depth clearance + 2.5 mm back cover
 IPB = FL + IT + DCL                                # where the cover sits: the iPad's back face plus the clearance
 RC, RF, RB, RIM = 6.0, 1.5, 2.0, 3.0               # outer corner radius, front and back edge rounds, rim the cover sits in
 BAND, RELIEF = 2.5, 1.2                            # contact band behind the lip, button relief behind it
-PLUG = 14.4 + 0.4                                  # slot depth from the iPad's edge: SUNGUY elbow + clearance
+PLUG = 14.5 + 1.3                                  # slot depth from the iPad's edge: SUNGUY sticks out 14.5 (caliper) + room
 XI, YB = IW / 2 + CL, -CL                          # pocket faces: port side, bottom
 PORT = IH / 2
 xb = 72.0                                          # where the cable leaves the frame for the base
@@ -66,9 +70,9 @@ wall = XI + B - (IW / 2 + PLUG)
 print('watertight', frame.is_watertight, '| overlaps iPad mm3', round(frame.intersection(ipad, engine=E).volume, 3),
       '| size', np.round(frame.bounds[1] - frame.bounds[0], 1), '| wall behind plug mm', round(wall, 2),
       '| visible border mm', XI + B - (IW / 2 - LIPC - FL), '| volume cm3', round(frame.volume / 1000, 1))
-frame.export('frame.stl')
+mirrored(frame).export('frame.stl')
 
-st = frame.copy()                                  # stand it on its bottom edge, front facing -y, turned 45 deg on the bed
+st = mirrored(frame)                                # stand it on its bottom edge, front facing -y, turned 45 deg on the bed
 st.apply_transform(trimesh.transformations.rotation_matrix(np.radians(90), [1, 0, 0]))
 st.apply_transform(trimesh.transformations.rotation_matrix(np.radians(45), [0, 0, 1]))
 st.apply_translation(-st.bounds[0])
@@ -93,7 +97,7 @@ for x, y in pilots:
 cover = trimesh.boolean.difference([cover] + ccuts, engine=E)
 print('cover watertight', cover.is_watertight, '| overlaps frame mm3', round(cover.intersection(frame, engine=E).volume, 3),
       '| size', np.round(cover.bounds[1] - cover.bounds[0], 1))
-cs_ = cover.copy()                                 # 267 x 196 does not fit the 256 bed flat: stand it like the frame
+cs_ = mirrored(cover)                               # 267 x 196 does not fit the 256 bed flat: stand it like the frame
 cs_.apply_transform(trimesh.transformations.rotation_matrix(np.radians(90), [1, 0, 0]))
 cs_.apply_transform(trimesh.transformations.rotation_matrix(np.radians(45), [0, 0, 1]))
 cs_.apply_translation(-cs_.bounds[0]); cs_.export('cover-standing.stl')
@@ -104,11 +108,11 @@ cable_pts = [(IW / 2 + 11, PORT, (FL + IPB) / 2), (IW / 2 + 11, PORT - 28, (FL +
              (xb, (gy0 + gy1) / 2, (FL + IPB) / 2), (xb, (gy0 + gy1) / 2, T + 60)]
 ball = trimesh.creation.icosphere(subdivisions=1, radius=1.8)
 cable = trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([ball.vertices + a, ball.vertices + b])) for a, b in zip(cable_pts, cable_pts[1:])])
-plug = trimesh.util.concatenate([box(IW / 2 - 6.7, IW / 2, PORT - 3.85, PORT + 3.85, FL + PZ - 0.65, FL + PZ + 0.65), box(IW / 2, IW / 2 + 14.4, PORT - 5, PORT + 5, FL + PZ - 3.25, FL + PZ + 3.25),
+plug = trimesh.util.concatenate([box(IW / 2 - 6.7, IW / 2, PORT - 3.85, PORT + 3.85, FL + PZ - 0.65, FL + PZ + 0.65), box(IW / 2, IW / 2 + 14.5, PORT - 5, PORT + 5, FL + PZ - 3.5, FL + PZ + 3.5),
                                  box(IW / 2 + 8, IW / 2 + 14, PORT - 22, PORT - 5, FL + PZ - 2.25, FL + PZ + 2.25)])
 lifted = cover.copy(); lifted.apply_translation((0, 0, 40))
 for name, m in [('asm-frame', frame), ('asm-cover', lifted), ('asm-ipad', ipad), ('asm-cable', trimesh.util.concatenate([cable, plug]))]:
-    m.export(name + '.stl')
+    mirrored(m).export(name + '.stl')
 
 # ---- back cover for the smooth plate: 267 x 196 does not fit the 256 bed flat, so it splits in two at x = -45, clear of
 # every screw pilot. Each half screws straight to the one-piece frame (4 screws each), so the seam carries no load.
@@ -122,8 +126,15 @@ halves = {'cover-narrow': cover.intersection(box(x0_, XC - 0.1, y0_, y1_, -1, T 
 for n, m in halves.items():
     held = [p for p in pilots if (p[0] < XC) == (n == 'cover-narrow')]
     assert m.is_watertight and len(m.split(only_watertight=False)) == 1 and len(held) == 4, (n, len(held))
-    m = m.copy(); m.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0]))
+    m = mirrored(m); m.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0]))
     m.apply_translation(-m.bounds[0]); m.export(n + '.stl')
     fp = m.bounds[1] - m.bounds[0]
     assert fp[0] <= 245 and fp[1] <= 245, (n, fp)
     print(f'{n}: {fp[0]:.1f} x {fp[1]:.1f} on the bed, {fp[2]:.1f} thick, {len(held)} screws')
+
+# ---- plug fit-test: the port-side bottom corner of the frame (plug slot, side channel, the turn, the bottom channel past
+# the exit), face-down on the smooth plate, to try the real plug and cable before the 10-hour frame.
+ft = frame.intersection(box(xb - 12, frame.bounds[1][0] + 1, frame.bounds[0][1] - 1, PORT + 15, -1, T + 1), engine=E)
+assert ft.is_watertight and len(ft.split(only_watertight=False)) == 1
+ft = mirrored(ft); ft.apply_translation(-ft.bounds[0]); ft.export('plug-fit-test.stl')
+print('plug fit-test', np.round(ft.bounds[1], 1), round(ft.volume / 1000, 1), 'cm3')
