@@ -1,5 +1,5 @@
 # Kitchen hub: the one-piece iPad 6 frame, sized for the SUNGUY L plug (sticks out 14.5 mm, 7 mm thick, by caliper).
-# Equal 18.8 mm border round the iPad on all four sides. The screen lip is a 45 deg chamfer facing the viewer (1.5 mm in
+# Equal 19.9 mm border round the iPad on all four sides. The screen lip is a 45 deg chamfer facing the viewer (1.5 mm in
 # from the opening at the front face, 3 mm over the glass where the iPad bears on it), its front edge rounded 1 mm and
 # its edge on the glass left sharp; at 45 deg it prints without supports when the frame stands on its long edge.
 # The iPad is held by a 2.5 mm contact band at the front of the pocket wall; behind that the wall steps back 1.2 mm
@@ -17,7 +17,7 @@ def mirrored(m):
 IW, IH, IT = 240.0, 169.5, 7.6                     # iPad 6: Apple's 240 x 169.5 confirmed by caliper (2026-10-10);
 DCL = 0.2                                          # thickness 7.6 by caliper (hard to read, Apple says 7.5), plus DCL
 PZ = 3.5                                           # Lightning port centre from the front glass (caliper), centred on the edge
-CL, B = 0.5, 18.3                                  # clearance round the iPad, border: the wall behind the plug slot = RIM (3)
+CL, B = 0.5, 19.4                                  # clearance round the iPad, border: >= 3 mm of wall round the plug slot, even at the front round
 LIPC, FL = 1.5, 1.5                                # lip overlap where the iPad bears on it, lip thickness
 T = FL + IT + DCL + 2.5                            # 11.8 deep: lip + iPad + depth clearance + 2.5 mm back cover
 IPB = FL + IT + DCL                                # where the cover sits: the iPad's back face plus the clearance
@@ -65,7 +65,7 @@ CR = 2.5                                           # the cable is 5 mm thick (ca
 pilots = [(x, IH + CL + 8) for x in (-90, 0, 90)] + [(x, YB - 8) for x in (-90, 0)] + \
          [(-XI - 8, PORT + s) for s in (-30, 30)] + [(XI + 8, PORT + 30)]
 cuts = [step,
-        box(XI - 0.01, IW / 2 + PLUG, PORT - 30, PORT + 7, 0.9, T + 1),       # plug slot, open to the port
+        box(XI - 0.01, IW / 2 + PLUG, PORT - 30, PORT + 7, FL + IT - 7.3, T + 1),   # plug slot (floor 0.3 in front of the plug body)
         box(gx0, gx1, gy0, PORT - 29.9, FL, T + 1),                            # groove down the port side
         box(xb - 3, gx1, gy0, gy1, FL, T + 1),                                 # round the corner, along the bottom
         trimesh.convex.convex_hull(np.array([[x, y, z] for y in (gy0, gy1) for x, z in
@@ -115,7 +115,7 @@ cs_.apply_translation(-cs_.bounds[0]); cs_.export('cover-standing.stl')
 print('cover standing footprint x height', np.round(cs_.bounds[1] - cs_.bounds[0], 1))
 
 # ---- assembly preview: frame face down, cover lifted 40 mm off its back, the plug and the cable to the base
-zc, ym = FL + 2.6, (gy0 + gy1) / 2                 # the cable lying on the groove floor
+zc, ym = FL + IT - 7.3 + CR + 0.1, (gy0 + gy1) / 2   # the cable just above the plug slot's floor
 cable_pts = [(IW / 2 + 11, PORT, zc), (IW / 2 + 11, PORT - 28, zc), ((gx0 + gx1) / 2, ym + 4, zc), ((gx0 + gx1) / 2 - 4, ym, zc),
              (xb + 1, ym, zc), (xb - 4, ym, on_ramp(xb - 4)), (xb - 3 - RAMP + 2, ym, on_ramp(xb - 3 - RAMP + 2)),
              (xb - 3 - RAMP - 2, YB - B - 40, T + 8)]
