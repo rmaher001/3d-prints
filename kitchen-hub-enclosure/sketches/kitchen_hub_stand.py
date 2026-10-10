@@ -9,11 +9,13 @@ frame, cover, box, cyl = g['frame'], g['cover'], g['box'], g['cyl']
 IW, IH, FL, T, IPB, YB, B, XI, PORT = (g[k] for k in ('IW', 'IH', 'FL', 'T', 'IPB', 'YB', 'B', 'XI', 'PORT'))
 gx0, gx1, gy0, gy1, xb, LIP = g['gx0'], g['gx1'], g['gy0'], g['gy1'], (g['nx0'] + g['nx1']) / 2, 3.0
 # pads the base screws into: 12 mm round, 3.5 mm proud of the cover, 2.2 mm pilots 5 mm deep for BT2.6x8 screws
-PADH = 3.5
-PADS = [(sx * 60.0, py) for sx in (-1, 1) for py in (22.0, 58.0)]
-pads = [cyl(px, py, 6.0, T - 0.01, T + PADH) for px, py in PADS]
-cover = trimesh.boolean.union([cover] + pads, engine=E)
-cover = trimesh.boolean.difference([cover] + [cyl(px, py, 1.1, T + PADH - 5, T + PADH + 0.01) for px, py in PADS], engine=E)
+# the base sits flat and flush on the back (no pads, no gap). Its screws go from inside the base through its front wall
+# and the cover into the frame's solid bottom border, below the cable channel: clearance holes in the cover, 2.2 mm
+# pilots 6 mm deep in the frame, BT2.6x10 screws (tip 1 mm short of the pilot floor).
+PADH = 0.0
+PADS = [(-60.0, -13.0), (-15.0, -13.0), (40.0, -13.0)]
+cover = trimesh.boolean.difference([cover] + [cyl(px, py, 1.5, IPB - 0.1, T + 0.1) for px, py in PADS], engine=E)
+frame = trimesh.boolean.difference([frame] + [cyl(px, py, 1.1, IPB - 6, IPB + 0.01) for px, py in PADS], engine=E)
 # ---- assembly: frame stands leaning back 15 deg on the base; world x across, y front-to-back, z up
 TILT, LIFT = 15, 26
 tn, cs = np.tan(np.radians(TILT)), np.cos(np.radians(TILT))
@@ -31,16 +33,18 @@ plug = g['plug']
 parts['plug'] = (place(plug), '#e8e8e8')
 # base: Ash Gray, behind the frame's lower part, hollow with a removable bottom panel
 PW, PH, PD, r = 184, 104, 104, 10
-fy = lambda z: (T + PADH) / cs + (z - LIFT) * tn + r / cs + 0.2   # base front seats on the pads
+fy = lambda z: T / cs + (z - LIFT) * tn           # sphere centres on the back plane; the front is cut flat there below
 def hull_spheres(centers, rad, sub=3):
     s = trimesh.creation.icosphere(subdivisions=sub, radius=rad)
     return trimesh.convex.convex_hull(np.vstack([s.vertices + np.array(c) for c in centers]))
 pts = [(sx*(PW/2 - r), y, z) for sx in (-1, 1) for (y, z) in [(fy(r), r), (fy(PH - r), PH - r), (PD - 10 - r, PH - r), (PD - r, r)]]
 base = hull_spheres(pts, r)
-inner = hull_spheres(pts, r - 2.5); iv = inner.vertices; low = iv[iv[:, 2] < 30].copy(); low[:, 2] = -5
+pin = [(x, y + r if i % 4 < 2 else y, z) for i, (x, y, z) in enumerate(pts)]   # front wall 2.5 thick behind the flat face
+inner = hull_spheres(pin, r - 2.5); iv = inner.vertices; low = iv[iv[:, 2] < 30].copy(); low[:, 2] = -5
 base = base.difference(trimesh.convex.convex_hull(np.vstack([iv, low])), engine=E)
+base = base.difference(place(box(-600, 600, -600, 600, -400, T)), engine=E)   # flat front, sharp edges, flush on the back
 entry = place_pt((xb, (gy0 + gy1) / 2, T))                                 # cable leaves the cover here
-print('xb', round(xb, 1), '| screw tip clearance to the iPad mm', round(T + PADH + 0.2 + 2.5 - 8 - IPB, 2), '| pilot floor above the cover front mm', round(T + PADH - 5 - IPB, 2))
+print('xb', round(xb, 1), '| screw tip at', round(T + 2.5 - 10, 2), 'from the front; pilot floor at', round(IPB - 6, 2))
 # opening in the base's front wall only where the frame hides it: 18 x 10 mm, big enough to pass the USB-A plug
 nrm = place_pt((xb, (gy0 + gy1) / 2, T + 1.0)) - entry
 win = box(-9, 9, -5, 5, -12, 30); win.apply_transform(trimesh.geometry.align_vectors((0, 0, 1), nrm)); win.apply_translation(entry + nrm * 0)
@@ -51,11 +55,11 @@ for (px, py) in PADS:                                                         # 
     a = place_pt((px, py, T + PADH)); n = place_pt((px, py, T + PADH + 1.0)) - a
     h = trimesh.creation.cylinder(radius=1.5, height=12, sections=24); h.apply_transform(trimesh.geometry.align_vectors((0, 0, 1), n)); h.apply_translation(a + n * 3)
     base = base.difference(h, engine=E)
-    sc = trimesh.creation.cylinder(radius=1.3, height=8, sections=16); sc.apply_transform(trimesh.geometry.align_vectors((0, 0, 1), n)); sc.apply_translation(a + n * (4 - 5))
-    hd = trimesh.creation.cylinder(radius=2.5, height=2.6, sections=24); hd.apply_transform(trimesh.geometry.align_vectors((0, 0, 1), n)); hd.apply_translation(a + n * (3 + 0.2 + 1.3))
+    sc = trimesh.creation.cylinder(radius=1.3, height=10, sections=16); sc.apply_transform(trimesh.geometry.align_vectors((0, 0, 1), n)); sc.apply_translation(a + n * (2.5 - 5))
+    hd = trimesh.creation.cylinder(radius=2.5, height=2.6, sections=24); hd.apply_transform(trimesh.geometry.align_vectors((0, 0, 1), n)); hd.apply_translation(a + n * (2.5 + 1.3))
     screws.append(sc); screws.append(hd)
 base = base.difference(hull_spheres([(10, y, z) for y in (PD - 24, PD + 8) for z in (-4, 3)], 2.5, 2), engine=E)   # notch out the back
-print('base overlaps cover+pads mm3', round(base.intersection(place(cover), engine=E).volume, 2))
+print('base overlaps frame mm3', round(base.intersection(place(frame), engine=E).volume, 2), '| base overlaps cover mm3', round(base.intersection(place(cover), engine=E).volume, 2))
 parts['base'] = (base, '#7f878e')
 parts['switch'] = (box(10, 70, 50, 70, 3, 15), '#7a3b8a')
 parts['screws'] = (trimesh.util.concatenate(screws), '#c9a227')
@@ -74,7 +78,7 @@ t = t.replace('<title>Kitchen Hub Sketch</title>', '<title>Kitchen Hub Stand</ti
 t = t.replace('<b>Rough proportions only.</b> Drag to turn, scroll to zoom.',
   '<b>Full design.</b> Charcoal frame and cover · Ash Gray base · <span style="color:#d9482b">red = iPad cable</span>, black = power from the brick. Exploded pulls the cover off the back; X-ray sees through the frame and base.')
 t = t.replace('251 W × 133 D × 202 H mm (Hub Max: 250 × 101 × 183) · everything inside the base · X-ray shows voice board, 3" driver, amp, power, iPad switch',
-  '%d W × %d D × %d H mm · current frame (17.5 mm border, 11.8 deep) and back cover · L plug in its slot, 5 mm cable down the side, along the bottom, up the ramp and out through the cover notch into the base, to the Zigbee switch (purple) · base held by 4 BT2.6x8 screws (gold) from inside into pads on the cover · the 4 pads on the cover are the interface still to add to the real cover' % tuple(d))
+  '%d W × %d D × %d H mm · current frame (17.5 mm border, 11.8 deep) and back cover · L plug in its slot, 5 mm cable down the side, along the bottom, up the ramp and out through the cover notch into the base, to the Zigbee switch (purple) · base flat and flush on the back, held by 3 BT2.6x10 screws (gold) from inside through the cover into the bottom border of the frame' % tuple(d))
 t = t.replace('if(k===\'pod\'||k===\'frame\')', 'if(k===\'base\'||k===\'frame\'||k===\'cover\')')
 t = t.replace('<button id="xr" aria-pressed="false">X-ray</button>', '<button id="xr" aria-pressed="false">X-ray</button><button id="ex" aria-pressed="false">Exploded</button><button id="ce">Cable exit</button>')
 ex3 = (float(entry[0]), float(entry[2]), float(-entry[1]))
