@@ -87,15 +87,11 @@ st.apply_translation(-st.bounds[0])
 print('standing footprint x height', np.round(st.bounds[1] - st.bounds[0], 1))
 st.export('frame-standing.stl')
 
-# ---- back cover: fills the step behind the iPad, 0.2 mm clearance, back edge rounded 1 mm. A recess over the plug,
+# ---- back cover: fills the step behind the iPad, 0.15 mm clearance, square edges so it meets the frame's rim in a hairline (a rounded edge read as a gap). A recess over the plug,
 # a lay-in notch at the bottom edge where the cable turns back into the base, countersunk holes over the 8 pilots.
-cpoly = env.buffer(-RIM - 0.2, join_style='round')
-czs = sorted(set(np.r_[[IPB], np.linspace(T - 1.0, T, 9)].round(4)))
-cs = []
-for z0, z1 in zip(czs, czs[1:]):
-    zm = (z0 + z1) / 2; o = 1.0 - np.sqrt(max(1.0 - (zm - (T - 1.0))**2, 0)) if zm > T - 1.0 else 0
-    m = trimesh.creation.extrude_polygon(cpoly.buffer(-o, join_style='round'), z1 - z0 + 0.002); m.apply_translation((0, 0, z0 - 0.001)); cs.append(m)
-cover = trimesh.boolean.union(cs, engine=E)
+CCL = 0.15
+cpoly = env.buffer(-RIM - CCL, join_style='round')
+cover = trimesh.creation.extrude_polygon(cpoly, T - IPB).apply_translation((0, 0, IPB))
 kr = (T + 1 - FL) / RAMP                           # ramp slope; the cable's centre rides CR above the floor, measured square to it
 def on_ramp(x): return FL + (xb - 3 - x) * kr + (CR + 0.15) * np.sqrt(1 + kr**2)
 x_in = xb - 3 - (IPB - on_ramp(xb - 3)) / kr       # cable centre reaches the cover's inner face
