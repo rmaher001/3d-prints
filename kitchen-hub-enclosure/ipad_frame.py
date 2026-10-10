@@ -1,5 +1,5 @@
 # Kitchen hub: the one-piece iPad 6 frame, sized for the SUNGUY L plug (sticks out 14.5 mm, 7 mm thick, by caliper).
-# Equal 17.5 mm border round the iPad on all four sides. The screen lip is a 45 deg chamfer facing the viewer (1.5 mm in
+# Equal 18.8 mm border round the iPad on all four sides. The screen lip is a 45 deg chamfer facing the viewer (1.5 mm in
 # from the opening at the front face, 3 mm over the glass where the iPad bears on it), its front edge rounded 1 mm and
 # its edge on the glass left sharp; at 45 deg it prints without supports when the frame stands on its long edge.
 # The iPad is held by a 2.5 mm contact band at the front of the pocket wall; behind that the wall steps back 1.2 mm
@@ -17,7 +17,7 @@ def mirrored(m):
 IW, IH, IT = 240.0, 169.5, 7.6                     # iPad 6: Apple's 240 x 169.5 confirmed by caliper (2026-10-10);
 DCL = 0.2                                          # thickness 7.6 by caliper (hard to read, Apple says 7.5), plus DCL
 PZ = 3.5                                           # Lightning port centre from the front glass (caliper), centred on the edge
-CL, B = 0.5, 17.0                                  # clearance round the iPad, border outside the pocket (17: room for the plug)
+CL, B = 0.5, 18.3                                  # clearance round the iPad, border: the wall behind the plug slot = RIM (3)
 LIPC, FL = 1.5, 1.5                                # lip overlap where the iPad bears on it, lip thickness
 T = FL + IT + DCL + 2.5                            # 11.8 deep: lip + iPad + depth clearance + 2.5 mm back cover
 IPB = FL + IT + DCL                                # where the cover sits: the iPad's back face plus the clearance
