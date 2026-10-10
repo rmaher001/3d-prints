@@ -4,8 +4,8 @@
 # The iPad is held by a 2.5 mm contact band at the front of the pocket wall; behind that the wall steps back 1.2 mm
 # all round so no side button is ever pressed, wherever it sits. The plug sits in a slot at the port, its cable runs
 # in a groove down the port side and along the bottom to the base. Pilot holes take BT2.6x8 screws through the cover.
-# Writes frame.stl (frame coordinates, front face at z=0), frame-standing.stl and cover-standing.stl (each stood on its
-# bottom edge, turned 45 deg: neither fits the 256 mm bed flat).
+# Writes frame.stl (frame coordinates, front face at z=0), frame-standing.stl (stood on its bottom edge, turned 45 deg:
+# it does not fit the 256 mm bed flat), cover-standing.stl, and the cover in two halves for the smooth plate.
 import numpy as np, trimesh
 from shapely.geometry import box as sbox
 E = 'manifold'
@@ -108,72 +108,20 @@ lifted = cover.copy(); lifted.apply_translation((0, 0, 40))
 for name, m in [('asm-frame', frame), ('asm-cover', lifted), ('asm-ipad', ipad), ('asm-cable', trimesh.util.concatenate([cable, plug]))]:
     m.export(name + '.stl')
 
-# ---- flat print on the smooth plate: the frame cut in four, the cover in two, every piece face-down.
-# The frame is 273 wide and fits the 256 bed only in pieces. Top and bottom are wide U pieces that keep all eight
-# corners whole; the side pieces sit between them, seams 12 mm past the opening's corners. Each side piece carries a
-# tongue at each end into an open-backed socket in the U piece (underside sloped 45 deg so it prints without support;
-# on the port side it sits inside the cable groove's inner wall). The cover splits at x = -45, which crosses no frame
-# seam, so each half screws across two frame joints like a splint.
-SEAM = 12.0                                        # seam distance past the pocket's bottom and top edges
-YS0, YS1 = SEAM + 3.0, IH - SEAM - 3.0             # 15.0 and 154.5: the opening's corner rounds end by 11
-TL, TCL = 5.0, 0.15                                # tongue length, clearance all round
-TZ0, TZ1 = 2.0, IPB                                # tongue height: 2 mm front skin under it, flush with the step
-tongue_x = {-1: (-131.0, -123.5), 1: (122.6, 125.9)}   # inside the solid wall (port side: inside the groove's wall)
-assert tongue_x[1][1] + TCL < gx0 - 0.8 and tongue_x[1][0] - TCL > XI + RELIEF + 0.7
-assert tongue_x[-1][0] - TCL > -(XI + B - RIM) + 0.8 and tongue_x[-1][1] + TCL < -(XI + RELIEF) - 1.0
-x0_, x1_ = frame.bounds[0][0] - 1, frame.bounds[1][0] + 1
-y0_, y1_ = frame.bounds[0][1] - 1, frame.bounds[1][1] + 1
-def slab_y(ya, yb): return box(x0_, x1_, ya, yb, -1, T + 1)
-def tongue(s, end):                                # end -1: bottom (tongue points -y), +1: top
-    xa, xb_ = tongue_x[s]; xa, xb_ = xa + TCL, xb_ - TCL
-    yr = YS0 if end < 0 else YS1                   # root on the seam
-    pts = [(yr, TZ0 + TCL), (yr, TZ1), (yr + end * (TL - TCL), TZ1), (yr + end * (TL - TCL), min(TZ1, TZ0 + TCL + TL - TCL))]
-    v = [(x, y, z) for x in (xa, xb_) for y, z in pts]
-    return trimesh.convex.convex_hull(np.array(v))
-def socket(s, end):
-    xa, xb_ = tongue_x[s]; yr = YS0 if end < 0 else YS1
-    return box(xa, xb_, min(yr, yr + end * (TL + TCL)), max(yr, yr + end * (TL + TCL)), TZ0, T + 1)
-bottom = trimesh.boolean.difference([frame.intersection(slab_y(y0_, YS0), engine=E), socket(-1, -1), socket(1, -1)], engine=E)
-top = trimesh.boolean.difference([frame.intersection(slab_y(YS1, y1_), engine=E), socket(-1, 1), socket(1, 1)], engine=E)
-sides = {}
-for s, name in ((-1, 'left'), (1, 'right')):
-    half = box(x0_, 0, YS0, YS1, -1, T + 1) if s < 0 else box(0, x1_, YS0, YS1, -1, T + 1)
-    sides[name] = trimesh.boolean.union([frame.intersection(half, engine=E), tongue(s, -1), tongue(s, 1)], engine=E)
-XC = -45.0                                         # cover split, clear of the pilots at -90 and 0
-cover_parts = {'cover-left': cover.intersection(box(x0_, XC - 0.1, y0_, y1_, -1, T + 1), engine=E),
-               'cover-right': cover.intersection(box(XC + 0.1, x1_, y0_, y1_, -1, T + 1), engine=E)}
+# ---- back cover for the smooth plate: 267 x 196 does not fit the 256 bed flat, so it splits in two at x = -45, clear of
+# every screw pilot. Each half screws straight to the one-piece frame (4 screws each), so the seam carries no load.
+# Both halves print with the visible back face down on the plate.
+XC = -45.0
 for x, y in pilots: assert abs(x - XC) > 4, 'cover split crosses a screw hole'
-pieces = {'frame-top': top, 'frame-bottom': bottom, 'frame-left': sides['left'], 'frame-right': sides['right'], **cover_parts}
-for n, m in pieces.items(): assert m.is_watertight and len(m.split(only_watertight=False)) == 1, n
-for n in ('frame-top', 'frame-bottom'):
-    for s in ('frame-left', 'frame-right'):
-        ov = pieces[n].intersection(pieces[s], engine=E).volume
-        assert ov < 0.05, (n, s, ov)               # tongues clear their sockets
-def flat_fit(m):                                   # best angle on the bed and the square side it needs
-    p = m.vertices[:, :2]; best = (1e9, 0)
-    for a in np.radians(np.arange(0, 90, 0.5)):
-        r = p @ np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
-        best = min(best, (max(np.ptp(r[:, 0]), np.ptp(r[:, 1])), a))
-    return best
-for n, m in pieces.items():
-    m = m.copy()
-    if n.startswith('cover'):                      # visible back face on the plate
-        m.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0]))
-    side, a = flat_fit(m)
-    assert side <= 240, (n, side)                  # 256 bed, room for the purge line and spacing
-    if max(np.ptp(m.vertices[:, :2], axis=0)) <= 240: a = 0.0   # lie square when it fits that way: packs better
-    m.apply_transform(trimesh.transformations.rotation_matrix(-a, [0, 0, 1]))
+x0_, x1_ = cover.bounds[0][0] - 1, cover.bounds[1][0] + 1
+y0_, y1_ = cover.bounds[0][1] - 1, cover.bounds[1][1] + 1
+halves = {'cover-narrow': cover.intersection(box(x0_, XC - 0.1, y0_, y1_, -1, T + 1), engine=E),
+          'cover-wide': cover.intersection(box(XC + 0.1, x1_, y0_, y1_, -1, T + 1), engine=E)}
+for n, m in halves.items():
+    held = [p for p in pilots if (p[0] < XC) == (n == 'cover-narrow')]
+    assert m.is_watertight and len(m.split(only_watertight=False)) == 1 and len(held) == 4, (n, len(held))
+    m = m.copy(); m.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0]))
     m.apply_translation(-m.bounds[0]); m.export(n + '.stl')
     fp = m.bounds[1] - m.bounds[0]
     assert fp[0] <= 245 and fp[1] <= 245, (n, fp)
-    print(f'{n}: {fp[0]:.1f} x {fp[1]:.1f} on the bed, {fp[2]:.1f} tall, {m.volume / 1000:.1f} cm3')
-
-# ---- fit-test: the port-side bottom corner as the real pieces print it, cut at the seam - the bottom piece's corner
-# with its socket, and the right side piece's lower end with its tongue, plug slot and side groove. Try the real plug,
-# cable, iPad corner and the tongue-and-socket slide before the full print.
-region = box(xb - 12, x1_, y0_, PORT + 15, -1, T + 1)
-for n, m in (('fit-test-corner', pieces['frame-bottom']), ('fit-test-side', pieces['frame-right'])):
-    ft = m.intersection(region, engine=E)
-    assert ft.is_watertight and len(ft.split(only_watertight=False)) == 1, n
-    ft.apply_translation(-ft.bounds[0]); ft.export(n + '.stl')
-    print(n, np.round(ft.bounds[1], 1), round(ft.volume / 1000, 1), 'cm3')
+    print(f'{n}: {fp[0]:.1f} x {fp[1]:.1f} on the bed, {fp[2]:.1f} thick, {len(held)} screws')
