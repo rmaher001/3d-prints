@@ -59,13 +59,16 @@ frame = trimesh.boolean.union(slabs, engine=E)
 
 step = trimesh.creation.extrude_polygon(env.buffer(-RIM, join_style='round'), T + 1 - IPB).apply_translation((0, 0, IPB))
 gx0, gx1 = IW / 2 + 7.0, IW / 2 + PLUG             # side groove, under where the cable leaves the elbow
-gy0, gy1 = YB - RELIEF - 1.5 - 6.0, YB - RELIEF - 1.5   # bottom groove, 1.5 mm wall behind the relief
+gy0, gy1 = YB - RELIEF - 1.5 - 6.0, YB - RELIEF - 1.5   # bottom groove, 1.5 mm wall behind the relief (5 mm cable fits, tested)
+RAMP = 12.0                                        # ramp up to the back exit so a stiff cable is not kinked there
 pilots = [(x, IH + CL + 8) for x in (-90, 0, 90)] + [(x, YB - 8) for x in (-90, 0)] + \
          [(-XI - 8, PORT + s) for s in (-30, 30)] + [(XI + 8, PORT + 30)]
 cuts = [step,
         box(XI - 0.01, IW / 2 + PLUG, PORT - 30, PORT + 7, 0.9, T + 1),       # plug slot, open to the port
         box(gx0, gx1, gy0, PORT - 29.9, FL, T + 1),                            # groove down the port side
-        box(xb - 3, gx1, gy0, gy1, FL, T + 1)]                                 # round the corner, along the bottom
+        box(xb - 3, gx1, gy0, gy1, FL, T + 1),                                 # round the corner, along the bottom
+        trimesh.convex.convex_hull(np.array([[x, y, z] for y in (gy0, gy1) for x, z in
+            ((xb - 3 + 0.01, FL), (xb - 3 + 0.01, T + 1), (xb - 3 - RAMP, T + 1))]))]   # ramp: the cable rises to the exit
 cuts += [cyl(x, y, 1.1, IPB - 7, T + 1) for x, y in pilots]                    # 2.2 mm pilots, 7 mm deep
 frame = trimesh.boolean.difference([frame] + cuts, engine=E)
 
@@ -93,7 +96,7 @@ for z0, z1 in zip(czs, czs[1:]):
     m = trimesh.creation.extrude_polygon(cpoly.buffer(-o, join_style='round'), z1 - z0 + 0.002); m.apply_translation((0, 0, z0 - 0.001)); cs.append(m)
 cover = trimesh.boolean.union(cs, engine=E)
 ccuts = [box(IW / 2 - 2, IW / 2 + PLUG + 0.3, PORT - 30, PORT + 7, IPB - 1, IPB + 1.5),           # room for the elbow
-         box(xb - 3.5, xb + 3.5, YB - B - 1, gy1 + 0.5, IPB - 1, T + 1)]                          # cable notch, open at the bottom
+         box(xb - 3 - RAMP - 0.5, xb + 3.5, YB - B - 1, gy1 + 0.5, IPB - 1, T + 1)]               # cable notch over the ramp, open at the bottom
 for x, y in pilots:
     a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
     ring = lambda r, z: np.c_[x + r * np.cos(a), y + r * np.sin(a), np.full(40, z)]
@@ -108,9 +111,13 @@ cs_.apply_translation(-cs_.bounds[0]); cs_.export('cover-standing.stl')
 print('cover standing footprint x height', np.round(cs_.bounds[1] - cs_.bounds[0], 1))
 
 # ---- assembly preview: frame face down, cover lifted 40 mm off its back, the plug and the cable to the base
-cable_pts = [(IW / 2 + 11, PORT, (FL + IPB) / 2), (IW / 2 + 11, PORT - 28, (FL + IPB) / 2), ((gx0 + gx1) / 2, (gy0 + gy1) / 2, (FL + IPB) / 2),
-             (xb, (gy0 + gy1) / 2, (FL + IPB) / 2), (xb, (gy0 + gy1) / 2, T + 60)]
-ball = trimesh.creation.icosphere(subdivisions=1, radius=1.8)
+CR, zc, ym = 2.5, FL + 2.6, (gy0 + gy1) / 2        # the 5 mm cable (caliper), lying on the groove floor
+kr = (T + 1 - FL) / RAMP                           # ramp slope; the cable's centre rides CR above the floor, measured square to it
+def on_ramp(x): return FL + (xb - 3 - x) * kr + (CR + 0.15) * np.sqrt(1 + kr**2)
+cable_pts = [(IW / 2 + 11, PORT, zc), (IW / 2 + 11, PORT - 28, zc), ((gx0 + gx1) / 2, ym + 4, zc), ((gx0 + gx1) / 2 - 4, ym, zc),
+             (xb + 1, ym, zc), (xb - 4, ym, on_ramp(xb - 4)), (xb - 3 - RAMP + 2, ym, on_ramp(xb - 3 - RAMP + 2)),
+             (xb - 3 - RAMP - 2, YB - B - 40, T + 8)]
+ball = trimesh.creation.icosphere(subdivisions=2, radius=CR)
 cable = trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([ball.vertices + a, ball.vertices + b])) for a, b in zip(cable_pts, cable_pts[1:])])
 plug = trimesh.util.concatenate([box(IW / 2 - 6.7, IW / 2, PORT - 3.85, PORT + 3.85, FL + PZ - 0.65, FL + PZ + 0.65), box(IW / 2, IW / 2 + 14.5, PORT - 5, PORT + 5, FL + IT - 7.0, FL + IT),
                                  box(IW / 2 + 8, IW / 2 + 14, PORT - 22, PORT - 5, FL + IT - 5.75, FL + IT - 1.25)])
@@ -138,7 +145,7 @@ for n, m in halves.items():
 
 # ---- plug fit-test: the port-side bottom corner of the frame (plug slot, side channel, the turn, the bottom channel past
 # the exit), face-down on the smooth plate, to try the real plug and cable before the 10-hour frame.
-ft = frame.intersection(box(xb - 12, frame.bounds[1][0] + 1, frame.bounds[0][1] - 1, PORT + 15, -1, T + 1), engine=E)
+ft = frame.intersection(box(xb - 3 - RAMP - 6, frame.bounds[1][0] + 1, frame.bounds[0][1] - 1, PORT + 15, -1, T + 1), engine=E)
 assert ft.is_watertight and len(ft.split(only_watertight=False)) == 1
 ft = mirrored(ft); ft.apply_translation(-ft.bounds[0]); ft.export('plug-fit-test.stl')
 print('plug fit-test', np.round(ft.bounds[1], 1), round(ft.volume / 1000, 1), 'cm3')
