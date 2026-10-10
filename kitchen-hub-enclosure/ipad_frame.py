@@ -71,3 +71,35 @@ st.apply_transform(trimesh.transformations.rotation_matrix(np.radians(45), [0, 0
 st.apply_translation(-st.bounds[0])
 print('standing footprint x height', np.round(st.bounds[1] - st.bounds[0], 1))
 st.export('frame-standing.stl')
+
+# ---- back cover: fills the step behind the iPad, 0.2 mm clearance, back edge rounded 1 mm. A recess over the plug,
+# a lay-in notch at the bottom edge where the cable turns back into the base, countersunk holes over the 8 pilots.
+cpoly = env.buffer(-RIM - 0.2, join_style='round')
+czs = sorted(set(np.r_[[IPB], np.linspace(T - 1.0, T, 9)].round(4)))
+cs = []
+for z0, z1 in zip(czs, czs[1:]):
+    zm = (z0 + z1) / 2; o = 1.0 - np.sqrt(max(1.0 - (zm - (T - 1.0))**2, 0)) if zm > T - 1.0 else 0
+    m = trimesh.creation.extrude_polygon(cpoly.buffer(-o, join_style='round'), z1 - z0 + 0.002); m.apply_translation((0, 0, z0 - 0.001)); cs.append(m)
+cover = trimesh.boolean.union(cs, engine=E)
+ccuts = [box(IW / 2 - 2, IW / 2 + PLUG + 0.3, PORT - 30, PORT + 7, IPB - 1, IPB + 1.5),           # room for the elbow
+         box(xb - 3.5, xb + 3.5, YB - B - 1, gy1 + 0.5, IPB - 1, T + 1)]                          # cable notch, open at the bottom
+for x, y in pilots:
+    a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+    ring = lambda r, z: np.c_[x + r * np.cos(a), y + r * np.sin(a), np.full(40, z)]
+    ccuts.append(trimesh.convex.convex_hull(np.vstack([ring(1.4, IPB - 1), ring(1.4, T - 1.4), ring(2.8, T), ring(2.8, T + 1)])))  # 2.8 mm hole, 90 deg countersink at the back
+cover = trimesh.boolean.difference([cover] + ccuts, engine=E)
+print('cover watertight', cover.is_watertight, '| overlaps frame mm3', round(cover.intersection(frame, engine=E).volume, 3),
+      '| size', np.round(cover.bounds[1] - cover.bounds[0], 1))
+cp = cover.copy(); cp.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0])); cp.apply_translation(-cp.bounds[0])
+cp.export('cover-print.stl')                                                                       # back face down on the plate
+
+# ---- assembly preview: frame face down, cover lifted 40 mm off its back, the plug and the cable to the base
+cable_pts = [(IW / 2 + 11, PORT, (FL + IPB) / 2), (IW / 2 + 11, PORT - 28, (FL + IPB) / 2), ((gx0 + gx1) / 2, (gy0 + gy1) / 2, (FL + IPB) / 2),
+             (xb, (gy0 + gy1) / 2, (FL + IPB) / 2), (xb, (gy0 + gy1) / 2, T + 60)]
+ball = trimesh.creation.icosphere(subdivisions=1, radius=1.8)
+cable = trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([ball.vertices + a, ball.vertices + b])) for a, b in zip(cable_pts, cable_pts[1:])])
+plug = trimesh.util.concatenate([box(IW / 2 - 6.7, IW / 2, PORT - 3.85, PORT + 3.85, 4.6, 5.9), box(IW / 2, IW / 2 + 14.4, PORT - 5, PORT + 5, 2.0, 8.5),
+                                 box(IW / 2 + 8, IW / 2 + 14, PORT - 22, PORT - 5, 3.0, 7.5)])
+lifted = cover.copy(); lifted.apply_translation((0, 0, 40))
+for name, m in [('asm-frame', frame), ('asm-cover', lifted), ('asm-ipad', ipad), ('asm-cable', trimesh.util.concatenate([cable, plug]))]:
+    m.export(name + '.stl')
