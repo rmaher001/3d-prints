@@ -61,6 +61,7 @@ step = trimesh.creation.extrude_polygon(env.buffer(-RIM, join_style='round'), T 
 gx0, gx1 = IW / 2 + 7.0, IW / 2 + PLUG             # side groove, under where the cable leaves the elbow
 gy0, gy1 = YB - RELIEF - 1.5 - 6.0, YB - RELIEF - 1.5   # bottom groove, 1.5 mm wall behind the relief (5 mm cable fits, tested)
 RAMP = 12.0                                        # ramp up to the back exit so a stiff cable is not kinked there
+CR = 2.5                                           # the cable is 5 mm thick (caliper)
 pilots = [(x, IH + CL + 8) for x in (-90, 0, 90)] + [(x, YB - 8) for x in (-90, 0)] + \
          [(-XI - 8, PORT + s) for s in (-30, 30)] + [(XI + 8, PORT + 30)]
 cuts = [step,
@@ -95,13 +96,20 @@ for z0, z1 in zip(czs, czs[1:]):
     zm = (z0 + z1) / 2; o = 1.0 - np.sqrt(max(1.0 - (zm - (T - 1.0))**2, 0)) if zm > T - 1.0 else 0
     m = trimesh.creation.extrude_polygon(cpoly.buffer(-o, join_style='round'), z1 - z0 + 0.002); m.apply_translation((0, 0, z0 - 0.001)); cs.append(m)
 cover = trimesh.boolean.union(cs, engine=E)
+kr = (T + 1 - FL) / RAMP                           # ramp slope; the cable's centre rides CR above the floor, measured square to it
+def on_ramp(x): return FL + (xb - 3 - x) * kr + (CR + 0.15) * np.sqrt(1 + kr**2)
+x_in = xb - 3 - (IPB - on_ramp(xb - 3)) / kr       # cable centre reaches the cover's inner face
+x_out = xb - 3 - (T - on_ramp(xb - 3)) / kr        # and its outer face
+hw = CR * np.sqrt(1 + kr**2) / kr                  # half the cable's footprint across the sloped crossing
+nx0, nx1 = x_out - hw - 0.5, x_in + hw + 0.5       # the notch: where the cable passes through the cover, 0.5 play
 ccuts = [box(IW / 2 - 2, IW / 2 + PLUG + 0.3, PORT - 30, PORT + 7, IPB - 1, IPB + 1.5),           # room for the elbow
-         box(xb - 3 - RAMP - 0.5, xb + 3.5, YB - B - 1, gy1 + 0.5, IPB - 1, T + 1)]               # cable notch over the ramp, open at the bottom
+         box(nx0, nx1, YB - B - 1, gy1 + 0.5, IPB - 1, T + 1)]                                      # cable notch, open at the bottom
 for x, y in pilots:
     a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
     ring = lambda r, z: np.c_[x + r * np.cos(a), y + r * np.sin(a), np.full(40, z)]
     ccuts.append(trimesh.convex.convex_hull(np.vstack([ring(1.4, IPB - 1), ring(1.4, T - 1.4), ring(2.8, T), ring(2.8, T + 1)])))  # 2.8 mm hole, 90 deg countersink at the back
 cover = trimesh.boolean.difference([cover] + ccuts, engine=E)
+print('cable notch x', round(nx0, 1), 'to', round(nx1, 1), '=', round(nx1 - nx0, 1), 'mm')
 print('cover watertight', cover.is_watertight, '| overlaps frame mm3', round(cover.intersection(frame, engine=E).volume, 3),
       '| size', np.round(cover.bounds[1] - cover.bounds[0], 1))
 cs_ = mirrored(cover)                               # 267 x 196 does not fit the 256 bed flat: stand it like the frame
@@ -111,9 +119,7 @@ cs_.apply_translation(-cs_.bounds[0]); cs_.export('cover-standing.stl')
 print('cover standing footprint x height', np.round(cs_.bounds[1] - cs_.bounds[0], 1))
 
 # ---- assembly preview: frame face down, cover lifted 40 mm off its back, the plug and the cable to the base
-CR, zc, ym = 2.5, FL + 2.6, (gy0 + gy1) / 2        # the 5 mm cable (caliper), lying on the groove floor
-kr = (T + 1 - FL) / RAMP                           # ramp slope; the cable's centre rides CR above the floor, measured square to it
-def on_ramp(x): return FL + (xb - 3 - x) * kr + (CR + 0.15) * np.sqrt(1 + kr**2)
+zc, ym = FL + 2.6, (gy0 + gy1) / 2                 # the cable lying on the groove floor
 cable_pts = [(IW / 2 + 11, PORT, zc), (IW / 2 + 11, PORT - 28, zc), ((gx0 + gx1) / 2, ym + 4, zc), ((gx0 + gx1) / 2 - 4, ym, zc),
              (xb + 1, ym, zc), (xb - 4, ym, on_ramp(xb - 4)), (xb - 3 - RAMP + 2, ym, on_ramp(xb - 3 - RAMP + 2)),
              (xb - 3 - RAMP - 2, YB - B - 40, T + 8)]
