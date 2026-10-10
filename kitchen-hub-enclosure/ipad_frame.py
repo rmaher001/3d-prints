@@ -21,7 +21,7 @@ CL, B = 0.5, 18.3                                  # clearance round the iPad, b
 LIPC, FL = 1.5, 1.5                                # lip overlap where the iPad bears on it, lip thickness
 T = FL + IT + DCL + 2.5                            # 11.8 deep: lip + iPad + depth clearance + 2.5 mm back cover
 IPB = FL + IT + DCL                                # where the cover sits: the iPad's back face plus the clearance
-RC, RF, RB, RIM = 6.0, 1.5, 2.0, 3.0               # outer corner radius, front and back edge rounds, rim the cover sits in
+RC, RF, RB, RIM = 6.0, 4.0, 2.0, 3.0               # outer corner radius, front and back edge rounds, rim the cover sits in
 BAND, RELIEF = 2.5, 1.2                            # contact band behind the lip, button relief behind it
 PLUG = 14.5 + 1.3                                  # slot depth from the iPad's edge: SUNGUY sticks out 14.5 (caliper) + room
 XI, YB = IW / 2 + CL, -CL                          # pocket faces: port side, bottom
@@ -49,7 +49,7 @@ def section(z):
     if z < FL: return outer.difference(window(z))
     if z < FL + BAND: return outer.difference(pocket)
     return outer.difference(pocket.buffer(RELIEF, join_style='round'))
-zs = sorted(set(np.r_[np.linspace(0, 0.3, 7), np.linspace(0, FL, 16), np.linspace(T - RB, T, 13), [FL + BAND, T]].round(4)))
+zs = sorted(set(np.r_[np.linspace(0, 0.3, 7), np.linspace(0, FL, 16), np.linspace(0, RF, 33), np.linspace(T - RB, T, 13), [FL + BAND, T]].round(4)))
 slabs = []
 for z0, z1 in zip(zs, zs[1:]):
     p = section((z0 + z1) / 2)
