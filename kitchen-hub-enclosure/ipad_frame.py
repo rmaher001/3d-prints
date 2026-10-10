@@ -1,6 +1,7 @@
-# Kitchen hub: the one-piece iPad 6 frame, sized for the SUNGUY L plug (14.4 mm from the port face to the back of the elbow).
-# Equal 17.5 mm border round the iPad on all four sides. The screen lip is bevelled 45 deg (3 mm over the glass at the
-# front, 1.5 mm where the iPad bears on it) so it prints without supports when the frame stands on its long edge.
+# Kitchen hub: the one-piece iPad 6 frame, sized for the SUNGUY L plug (sticks out 14.5 mm, 7 mm thick, by caliper).
+# Equal 17.5 mm border round the iPad on all four sides. The screen lip is a 45 deg chamfer facing the viewer (1.5 mm in
+# from the opening at the front face, 3 mm over the glass where the iPad bears on it); at 45 deg it prints without
+# supports when the frame stands on its long edge.
 # The iPad is held by a 2.5 mm contact band at the front of the pocket wall; behind that the wall steps back 1.2 mm
 # all round so no side button is ever pressed, wherever it sits. The plug sits in a slot at the port, its cable runs
 # in a groove down the port side and along the bottom to the base. Pilot holes take BT2.6x8 screws through the cover.
@@ -33,8 +34,8 @@ def cyl(x, y, r, z0, z1): return trimesh.creation.cylinder(radius=r, height=z1 -
 
 env = rounded(sbox(-XI - B, YB - B, XI + B, IH + CL + B), RC)
 pocket = rounded(sbox(-XI, YB, XI, IH + CL), 1.0)
-def window(z):                                     # 45 deg bevel: inset LIPC + FL at the front face, LIPC at the back of the lip
-    i = LIPC + (FL - z)
+def window(z):                                     # 45 deg chamfer facing the viewer: inset LIPC at the front face, LIPC + FL on the glass
+    i = LIPC + z
     return rounded(sbox(-IW/2 + i, i, IW/2 - i, IH - i), 8.0)
 def off(z):                                        # rounded front and back outer edges
     if z < RF: return RF - np.sqrt(max(RF**2 - (RF - z)**2, 0))
