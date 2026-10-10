@@ -1,7 +1,7 @@
 # Kitchen hub: the one-piece iPad 6 frame, sized for the SUNGUY L plug (sticks out 14.5 mm, 7 mm thick, by caliper).
 # Equal 17.5 mm border round the iPad on all four sides. The screen lip is a 45 deg chamfer facing the viewer (1.5 mm in
-# from the opening at the front face, 3 mm over the glass where the iPad bears on it); at 45 deg it prints without
-# supports when the frame stands on its long edge.
+# from the opening at the front face, 3 mm over the glass where the iPad bears on it), its front edge rounded 1 mm and
+# its edge on the glass left sharp; at 45 deg it prints without supports when the frame stands on its long edge.
 # The iPad is held by a 2.5 mm contact band at the front of the pocket wall; behind that the wall steps back 1.2 mm
 # all round so no side button is ever pressed, wherever it sits. The plug sits in a slot at the port, its cable runs
 # in a groove down the port side and along the bottom to the base. Pilot holes take BT2.6x8 screws through the cover.
@@ -34,8 +34,11 @@ def cyl(x, y, r, z0, z1): return trimesh.creation.cylinder(radius=r, height=z1 -
 
 env = rounded(sbox(-XI - B, YB - B, XI + B, IH + CL + B), RC)
 pocket = rounded(sbox(-XI, YB, XI, IH + CL), 1.0)
-def window(z):                                     # 45 deg chamfer facing the viewer: inset LIPC at the front face, LIPC + FL on the glass
-    i = LIPC + z
+RL = 1.0                                           # round where the front face turns into the lip's chamfer
+def window(z):                                     # 45 deg chamfer facing the viewer: inset LIPC at the front face, LIPC + FL on the
+    i = LIPC + z                                   # glass, the edge on the glass left sharp so it seals; the front edge rounded RL
+    if z < RL * (1 - np.sqrt(0.5)):                # inside the round: arc tangent to the front face and to the chamfer
+        i = LIPC - RL * (np.sqrt(2) - 1) + np.sqrt(RL**2 - (z - RL)**2)
     return rounded(sbox(-IW/2 + i, i, IW/2 - i, IH - i), 8.0)
 def off(z):                                        # rounded front and back outer edges
     if z < RF: return RF - np.sqrt(max(RF**2 - (RF - z)**2, 0))
@@ -46,7 +49,7 @@ def section(z):
     if z < FL: return outer.difference(window(z))
     if z < FL + BAND: return outer.difference(pocket)
     return outer.difference(pocket.buffer(RELIEF, join_style='round'))
-zs = sorted(set(np.r_[np.linspace(0, FL, 16), np.linspace(T - RB, T, 13), [FL + BAND, T]].round(4)))
+zs = sorted(set(np.r_[np.linspace(0, 0.3, 7), np.linspace(0, FL, 16), np.linspace(T - RB, T, 13), [FL + BAND, T]].round(4)))
 slabs = []
 for z0, z1 in zip(zs, zs[1:]):
     p = section((z0 + z1) / 2)
