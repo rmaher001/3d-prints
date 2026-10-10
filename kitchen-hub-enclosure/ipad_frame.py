@@ -163,3 +163,18 @@ for n, m, back in (('fit-test-frame', fc, False), ('fit-test-cover', cc, True)):
     assert fp[0] <= 245 and fp[1] <= 245, (n, fp)
     print(f'{n}: {fp[0]:.1f} x {fp[1]:.1f} on the bed, {fp[2]:.1f} tall, {m.volume / 1000:.1f} cm3')
 print('screws holding the test cover:', held)
+
+# ---- corner fit-test pair: the connector-side bottom corner of the frame (plug slot, side and bottom channels, the ramp
+# to the exit) up to just past the connector-side screw, and the same corner of the back cover with the cable notch,
+# held by that one screw. The quick check of plug, cable and exit before the full print.
+corner = box(xb - 3 - RAMP - 6, 200, -200, PORT + 38, -5, T + 5)
+held = [p for p in pilots if p[0] > xb - 3 - RAMP - 6 + 3 and p[1] < PORT + 38 - 3]
+assert held == [(XI + 8, PORT + 30)], held
+for n, m, back in (('corner-test-frame', frame.intersection(corner, engine=E), False),
+                   ('corner-test-cover', cover.intersection(corner, engine=E), True)):
+    assert m.is_watertight and len(m.split(only_watertight=False)) == 1, n
+    m = mirrored(m)
+    if back: m.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0]))   # visible back face down
+    m.apply_translation(-m.bounds[0]); m.export(n + '.stl')
+    fp = m.bounds[1] - m.bounds[0]
+    print(f'{n}: {fp[0]:.1f} x {fp[1]:.1f} on the bed, {fp[2]:.1f} tall, {m.volume / 1000:.1f} cm3')
