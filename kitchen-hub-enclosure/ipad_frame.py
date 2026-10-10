@@ -97,13 +97,6 @@ cs_.apply_transform(trimesh.transformations.rotation_matrix(np.radians(45), [0, 
 cs_.apply_translation(-cs_.bounds[0]); cs_.export('cover-standing.stl')
 print('cover standing footprint x height', np.round(cs_.bounds[1] - cs_.bounds[0], 1))
 
-# ---- cable fit-test: the port-side bottom corner in one piece (plug slot, side groove, the turn, the bottom groove
-# past the exit at xb), printed face-down like the real pieces, to try the real plug and cable before the full print.
-ft = frame.intersection(box(xb - 12, frame.bounds[1][0] + 1, frame.bounds[0][1] - 1, PORT + 15, -1, T + 1), engine=E)
-assert ft.is_watertight
-ft.apply_translation(-ft.bounds[0]); ft.export('cable-fit-test.stl')
-print('cable fit-test', np.round(ft.bounds[1], 1), round(ft.volume / 1000, 1), 'cm3')
-
 # ---- assembly preview: frame face down, cover lifted 40 mm off its back, the plug and the cable to the base
 cable_pts = [(IW / 2 + 11, PORT, (FL + IPB) / 2), (IW / 2 + 11, PORT - 28, (FL + IPB) / 2), ((gx0 + gx1) / 2, (gy0 + gy1) / 2, (FL + IPB) / 2),
              (xb, (gy0 + gy1) / 2, (FL + IPB) / 2), (xb, (gy0 + gy1) / 2, T + 60)]
@@ -174,3 +167,13 @@ for n, m in pieces.items():
     fp = m.bounds[1] - m.bounds[0]
     assert fp[0] <= 245 and fp[1] <= 245, (n, fp)
     print(f'{n}: {fp[0]:.1f} x {fp[1]:.1f} on the bed, {fp[2]:.1f} tall, {m.volume / 1000:.1f} cm3')
+
+# ---- fit-test: the port-side bottom corner as the real pieces print it, cut at the seam - the bottom piece's corner
+# with its socket, and the right side piece's lower end with its tongue, plug slot and side groove. Try the real plug,
+# cable, iPad corner and the tongue-and-socket slide before the full print.
+region = box(xb - 12, x1_, y0_, PORT + 15, -1, T + 1)
+for n, m in (('fit-test-corner', pieces['frame-bottom']), ('fit-test-side', pieces['frame-right'])):
+    ft = m.intersection(region, engine=E)
+    assert ft.is_watertight and len(ft.split(only_watertight=False)) == 1, n
+    ft.apply_translation(-ft.bounds[0]); ft.export(n + '.stl')
+    print(n, np.round(ft.bounds[1], 1), round(ft.volume / 1000, 1), 'cm3')
