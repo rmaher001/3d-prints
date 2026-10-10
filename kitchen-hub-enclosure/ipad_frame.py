@@ -9,11 +9,13 @@
 import numpy as np, trimesh
 from shapely.geometry import box as sbox
 E = 'manifold'
-IW, IH, IT = 240.0, 169.5, 7.5                     # iPad 6, Apple's figures; port centred on a short edge
+IW, IH, IT = 240.0, 169.5, 7.6                     # iPad 6: Apple's 240 x 169.5 confirmed by caliper (2026-10-10);
+DCL = 0.2                                          # thickness 7.6 by caliper (hard to read, Apple says 7.5), plus DCL
+PZ = 3.5                                           # Lightning port centre from the front glass (caliper), centred on the edge
 CL, B = 0.5, 16.0                                  # clearance round the iPad, border outside the pocket
 LIPC, FL = 1.5, 1.5                                # lip overlap where the iPad bears on it, lip thickness
-T = FL + IT + 2.5                                  # 11.5 deep: lip + iPad + 2.5 mm back cover
-IPB = FL + IT                                      # the iPad's back face
+T = FL + IT + DCL + 2.5                            # 11.8 deep: lip + iPad + depth clearance + 2.5 mm back cover
+IPB = FL + IT + DCL                                # where the cover sits: the iPad's back face plus the clearance
 RC, RF, RB, RIM = 6.0, 1.5, 2.0, 3.0               # outer corner radius, front and back edge rounds, rim the cover sits in
 BAND, RELIEF = 2.5, 1.2                            # contact band behind the lip, button relief behind it
 PLUG = 14.4 + 0.4                                  # slot depth from the iPad's edge: SUNGUY elbow + clearance
@@ -59,7 +61,7 @@ cuts = [step,
 cuts += [cyl(x, y, 1.1, IPB - 7, T + 1) for x, y in pilots]                    # 2.2 mm pilots, 7 mm deep
 frame = trimesh.boolean.difference([frame] + cuts, engine=E)
 
-ipad = box(-IW/2, IW/2, 0, IH, FL, IPB)
+ipad = box(-IW/2, IW/2, 0, IH, FL, FL + IT)
 wall = XI + B - (IW / 2 + PLUG)
 print('watertight', frame.is_watertight, '| overlaps iPad mm3', round(frame.intersection(ipad, engine=E).volume, 3),
       '| size', np.round(frame.bounds[1] - frame.bounds[0], 1), '| wall behind plug mm', round(wall, 2),
@@ -102,8 +104,8 @@ cable_pts = [(IW / 2 + 11, PORT, (FL + IPB) / 2), (IW / 2 + 11, PORT - 28, (FL +
              (xb, (gy0 + gy1) / 2, (FL + IPB) / 2), (xb, (gy0 + gy1) / 2, T + 60)]
 ball = trimesh.creation.icosphere(subdivisions=1, radius=1.8)
 cable = trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([ball.vertices + a, ball.vertices + b])) for a, b in zip(cable_pts, cable_pts[1:])])
-plug = trimesh.util.concatenate([box(IW / 2 - 6.7, IW / 2, PORT - 3.85, PORT + 3.85, 4.6, 5.9), box(IW / 2, IW / 2 + 14.4, PORT - 5, PORT + 5, 2.0, 8.5),
-                                 box(IW / 2 + 8, IW / 2 + 14, PORT - 22, PORT - 5, 3.0, 7.5)])
+plug = trimesh.util.concatenate([box(IW / 2 - 6.7, IW / 2, PORT - 3.85, PORT + 3.85, FL + PZ - 0.65, FL + PZ + 0.65), box(IW / 2, IW / 2 + 14.4, PORT - 5, PORT + 5, FL + PZ - 3.25, FL + PZ + 3.25),
+                                 box(IW / 2 + 8, IW / 2 + 14, PORT - 22, PORT - 5, FL + PZ - 2.25, FL + PZ + 2.25)])
 lifted = cover.copy(); lifted.apply_translation((0, 0, 40))
 for name, m in [('asm-frame', frame), ('asm-cover', lifted), ('asm-ipad', ipad), ('asm-cable', trimesh.util.concatenate([cable, plug]))]:
     m.export(name + '.stl')
