@@ -23,3 +23,7 @@ block = trimesh.boolean.difference([block] + cuts, engine=E)
 assert block.is_watertight and len(block.split(only_watertight=False)) == 1
 block.apply_translation(-block.bounds[0]); block.export('insert-practice.stl')
 print('insert practice', np.round(block.bounds[1], 1), 'holes', [round(D0 + i * STEP, 1) for i in range(N)])
+
+# Face finish test: a 40 x 40 x 2.5 mm square, the back cover's thickness, to check that the plate side comes out as
+# one smooth sheet with the first-layer settings meant for the cover (slow, concentric, plate set to Smooth PEI).
+sq = box(0, 40, 0, 40, 0, 2.5); sq.export('face-test.stl'); print('face test 40 x 40 x 2.5')
