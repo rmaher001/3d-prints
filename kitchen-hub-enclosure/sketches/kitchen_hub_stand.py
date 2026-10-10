@@ -1,0 +1,94 @@
+# THROWAWAY sketch: how the stand (the Ash Gray base from ipad_frame_full.py) meets the CURRENT frame and back cover from
+# ../ipad_frame.py: frame leaning back 15 deg on the base, base held by 4 BT2.6x8 screws into pads on the cover, the
+# cable leaving through the cover notch into the base. Writes kitchen-hub-stand.html into the current folder.
+import json, os, runpy, itertools, numpy as np, trimesh
+here = os.path.dirname(os.path.abspath(__file__))
+_cwd = os.getcwd(); os.chdir(os.path.join(here, '..')); g = runpy.run_path('ipad_frame.py'); os.chdir(_cwd)
+E = 'manifold'
+frame, cover, box, cyl = g['frame'], g['cover'], g['box'], g['cyl']
+IW, IH, FL, T, IPB, YB, B, XI, PORT = (g[k] for k in ('IW', 'IH', 'FL', 'T', 'IPB', 'YB', 'B', 'XI', 'PORT'))
+gx0, gx1, gy0, gy1, xb, LIP = g['gx0'], g['gx1'], g['gy0'], g['gy1'], (g['nx0'] + g['nx1']) / 2, 3.0
+# pads the base screws into: 12 mm round, 3.5 mm proud of the cover, 2.2 mm pilots 5 mm deep for BT2.6x8 screws
+PADH = 3.5
+PADS = [(sx * 60.0, py) for sx in (-1, 1) for py in (22.0, 58.0)]
+pads = [cyl(px, py, 6.0, T - 0.01, T + PADH) for px, py in PADS]
+cover = trimesh.boolean.union([cover] + pads, engine=E)
+cover = trimesh.boolean.difference([cover] + [cyl(px, py, 1.1, T + PADH - 5, T + PADH + 0.01) for px, py in PADS], engine=E)
+# ---- assembly: frame stands leaning back 15 deg on the base; world x across, y front-to-back, z up
+TILT, LIFT = 15, 26
+tn, cs = np.tan(np.radians(TILT)), np.cos(np.radians(TILT))
+H0 = -(YB - B)                                       # raise so the frame's bottom edge is at 0
+to_world = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, H0], [0, 0, 0, 1]], float)
+Rm = trimesh.transformations.rotation_matrix(np.radians(-TILT), [1, 0, 0], (0, 0, LIFT))
+def place(m): m = m.copy(); m.apply_transform(to_world); m.apply_translation((0, 0, LIFT)); m.apply_transform(Rm); return m
+def place_pt(p): return trimesh.transform_points([p], Rm @ trimesh.transformations.translation_matrix((0, 0, LIFT)) @ to_world)[0]
+parts = {}
+parts['frame'] = (place(frame), '#2b2b2d')
+parts['cover'] = (place(cover), '#323235')
+parts['ipad'] = (place(box(-IW/2 + LIP, IW/2 - LIP, LIP, IH - LIP, FL - 0.3, FL)), '#141518')
+parts['display'] = (place(box(-197/2, 197/2, IH/2 - 74, IH/2 + 74, FL - 0.4, FL - 0.2)), '#2f3a4a')
+plug = g['plug']
+parts['plug'] = (place(plug), '#e8e8e8')
+# base: Ash Gray, behind the frame's lower part, hollow with a removable bottom panel
+PW, PH, PD, r = 184, 104, 104, 10
+fy = lambda z: (T + PADH) / cs + (z - LIFT) * tn + r / cs + 0.2   # base front seats on the pads
+def hull_spheres(centers, rad, sub=3):
+    s = trimesh.creation.icosphere(subdivisions=sub, radius=rad)
+    return trimesh.convex.convex_hull(np.vstack([s.vertices + np.array(c) for c in centers]))
+pts = [(sx*(PW/2 - r), y, z) for sx in (-1, 1) for (y, z) in [(fy(r), r), (fy(PH - r), PH - r), (PD - 10 - r, PH - r), (PD - r, r)]]
+base = hull_spheres(pts, r)
+inner = hull_spheres(pts, r - 2.5); iv = inner.vertices; low = iv[iv[:, 2] < 30].copy(); low[:, 2] = -5
+base = base.difference(trimesh.convex.convex_hull(np.vstack([iv, low])), engine=E)
+entry = place_pt((xb, (gy0 + gy1) / 2, T))                                 # cable leaves the cover here
+print('xb', round(xb, 1), '| screw tip clearance to the iPad mm', round(T + PADH + 0.2 + 2.5 - 8 - IPB, 2), '| pilot floor above the cover front mm', round(T + PADH - 5 - IPB, 2))
+# opening in the base's front wall only where the frame hides it: 18 x 10 mm, big enough to pass the USB-A plug
+nrm = place_pt((xb, (gy0 + gy1) / 2, T + 1.0)) - entry
+win = box(-9, 9, -5, 5, -12, 30); win.apply_transform(trimesh.geometry.align_vectors((0, 0, 1), nrm)); win.apply_translation(entry + nrm * 0)
+win.apply_translation((0, 0, max(0.0, LIFT + 1.0 - (entry[2] - 5))))   # keep its lower edge above the frame's bottom edge
+base = base.difference(win, engine=E)
+screws = []
+for (px, py) in PADS:                                                         # clearance holes and the screws, driven from inside the base
+    a = place_pt((px, py, T + PADH)); n = place_pt((px, py, T + PADH + 1.0)) - a
+    h = trimesh.creation.cylinder(radius=1.5, height=12, sections=24); h.apply_transform(trimesh.geometry.align_vectors((0, 0, 1), n)); h.apply_translation(a + n * 3)
+    base = base.difference(h, engine=E)
+    sc = trimesh.creation.cylinder(radius=1.3, height=8, sections=16); sc.apply_transform(trimesh.geometry.align_vectors((0, 0, 1), n)); sc.apply_translation(a + n * (4 - 5))
+    hd = trimesh.creation.cylinder(radius=2.5, height=2.6, sections=24); hd.apply_transform(trimesh.geometry.align_vectors((0, 0, 1), n)); hd.apply_translation(a + n * (3 + 0.2 + 1.3))
+    screws.append(sc); screws.append(hd)
+base = base.difference(hull_spheres([(10, y, z) for y in (PD - 24, PD + 8) for z in (-4, 3)], 2.5, 2), engine=E)   # notch out the back
+print('base overlaps cover+pads mm3', round(base.intersection(place(cover), engine=E).volume, 2))
+parts['base'] = (base, '#7f878e')
+parts['switch'] = (box(10, 70, 50, 70, 3, 15), '#7a3b8a')
+parts['screws'] = (trimesh.util.concatenate(screws), '#c9a227')
+# cable: plug -> down the side groove -> along the bottom groove -> through the cover into the base -> switch; brick cable out the notch
+local = [tuple(p) for p in g['cable_pts'][:-1]] + [(xb, (gy0 + gy1) / 2, T + 1.5)]
+wp = [place_pt(p) for p in local] + [np.array((xb, 45, 12)), np.array((70, 55, 9))]
+s = trimesh.creation.icosphere(subdivisions=1, radius=2.5)
+parts['cable'] = (trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s.vertices + a, s.vertices + b])) for a, b in zip(wp, wp[1:])]), '#d9482b')
+bp = [np.array((10, 60, 9)), np.array((10, 60, 6)), np.array((10, PD - 12, 4)), np.array((10, PD + 30, 4))]
+parts['power'] = (trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s.vertices + a, s.vertices + b])) for a, b in zip(bp, bp[1:])]), '#1c1c1e')
+b = trimesh.util.concatenate([m for m, _ in parts.values()]).bounds; d = np.round(b[1] - b[0]); print('bbox W x D x H mm', d)
+
+here = os.path.dirname(os.path.abspath(__file__))
+t = open(os.path.join(here, 'viewer-template.html')).read()
+t = t.replace('<title>Kitchen Hub Sketch</title>', '<title>Kitchen Hub Stand</title>')
+t = t.replace('<b>Rough proportions only.</b> Drag to turn, scroll to zoom.',
+  '<b>Full design.</b> Charcoal frame and cover · Ash Gray base · <span style="color:#d9482b">red = iPad cable</span>, black = power from the brick. Exploded pulls the cover off the back; X-ray sees through the frame and base.')
+t = t.replace('251 W × 133 D × 202 H mm (Hub Max: 250 × 101 × 183) · everything inside the base · X-ray shows voice board, 3" driver, amp, power, iPad switch',
+  '%d W × %d D × %d H mm · current frame (17.5 mm border, 11.8 deep) and back cover · L plug in its slot, 5 mm cable down the side, along the bottom, up the ramp and out through the cover notch into the base, to the Zigbee switch (purple) · base held by 4 BT2.6x8 screws (gold) from inside into pads on the cover · the 4 pads on the cover are the interface still to add to the real cover' % tuple(d))
+t = t.replace('if(k===\'pod\'||k===\'frame\')', 'if(k===\'base\'||k===\'frame\'||k===\'cover\')')
+t = t.replace('<button id="xr" aria-pressed="false">X-ray</button>', '<button id="xr" aria-pressed="false">X-ray</button><button id="ex" aria-pressed="false">Exploded</button><button id="ce">Cable exit</button>')
+ex3 = (float(entry[0]), float(entry[2]), float(-entry[1]))
+js = '''
+document.getElementById('ce').onclick=function(){const xr=document.getElementById('xr');if(xr.getAttribute('aria-pressed')!=='true')xr.click();
+  tgt.set(EXX,EXY+g.position.y,EXZ);az=Math.PI+0.55;el=0.32;dist=230;place()};
+document.querySelectorAll('button[data-v]').forEach(b=>b.addEventListener('click',()=>{tgt.set(0,0,0);place()}));   // the standard views re-centre
+(function(){const keys=Object.keys(DATA),cov=g.children[keys.indexOf('cover')];let on=false;
+ document.getElementById('ex').onclick=function(){on=!on;this.setAttribute('aria-pressed',on);
+  const a=15*Math.PI/180;cov.position.set(0,on?-60*Math.sin(a):0,on?-60*Math.cos(a):0);place()}})();
+'''
+js = js.replace('EXX', '%.1f' % ex3[0]).replace('EXY', '%.1f' % ex3[1]).replace('EXZ', '%.1f' % ex3[2])
+t = t.replace("bg();size();", "bg();size();" + js)
+D = {k: {'color': c, 'v': np.round(m.vertices, 2).ravel().tolist(), 'f': m.faces.ravel().tolist()} for k, (m, c) in parts.items()}
+t = t.replace('__DATA__', json.dumps(D, separators=(',', ':')))
+open('kitchen-hub-stand.html', 'w').write(t); print(len(t) // 1024, 'KB')
+frame.export('frame-full.stl'); cover.export('cover-full.stl')
