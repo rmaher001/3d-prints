@@ -108,8 +108,8 @@ cable_pts = [(IW / 2 + 11, PORT, (FL + IPB) / 2), (IW / 2 + 11, PORT - 28, (FL +
              (xb, (gy0 + gy1) / 2, (FL + IPB) / 2), (xb, (gy0 + gy1) / 2, T + 60)]
 ball = trimesh.creation.icosphere(subdivisions=1, radius=1.8)
 cable = trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([ball.vertices + a, ball.vertices + b])) for a, b in zip(cable_pts, cable_pts[1:])])
-plug = trimesh.util.concatenate([box(IW / 2 - 6.7, IW / 2, PORT - 3.85, PORT + 3.85, FL + PZ - 0.65, FL + PZ + 0.65), box(IW / 2, IW / 2 + 14.5, PORT - 5, PORT + 5, FL + PZ - 3.5, FL + PZ + 3.5),
-                                 box(IW / 2 + 8, IW / 2 + 14, PORT - 22, PORT - 5, FL + PZ - 2.25, FL + PZ + 2.25)])
+plug = trimesh.util.concatenate([box(IW / 2 - 6.7, IW / 2, PORT - 3.85, PORT + 3.85, FL + PZ - 0.65, FL + PZ + 0.65), box(IW / 2, IW / 2 + 14.5, PORT - 5, PORT + 5, FL + IT - 7.0, FL + IT),
+                                 box(IW / 2 + 8, IW / 2 + 14, PORT - 22, PORT - 5, FL + IT - 5.75, FL + IT - 1.25)])
 lifted = cover.copy(); lifted.apply_translation((0, 0, 40))
 for name, m in [('asm-frame', frame), ('asm-cover', lifted), ('asm-ipad', ipad), ('asm-cable', trimesh.util.concatenate([cable, plug]))]:
     mirrored(m).export(name + '.stl')
