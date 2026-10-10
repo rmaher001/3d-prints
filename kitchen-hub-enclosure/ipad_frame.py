@@ -97,6 +97,13 @@ cs_.apply_transform(trimesh.transformations.rotation_matrix(np.radians(45), [0, 
 cs_.apply_translation(-cs_.bounds[0]); cs_.export('cover-standing.stl')
 print('cover standing footprint x height', np.round(cs_.bounds[1] - cs_.bounds[0], 1))
 
+# ---- cable fit-test: the port-side bottom corner in one piece (plug slot, side groove, the turn, the bottom groove
+# past the exit at xb), printed face-down like the real pieces, to try the real plug and cable before the full print.
+ft = frame.intersection(box(xb - 12, frame.bounds[1][0] + 1, frame.bounds[0][1] - 1, PORT + 15, -1, T + 1), engine=E)
+assert ft.is_watertight
+ft.apply_translation(-ft.bounds[0]); ft.export('cable-fit-test.stl')
+print('cable fit-test', np.round(ft.bounds[1], 1), round(ft.volume / 1000, 1), 'cm3')
+
 # ---- assembly preview: frame face down, cover lifted 40 mm off its back, the plug and the cable to the base
 cable_pts = [(IW / 2 + 11, PORT, (FL + IPB) / 2), (IW / 2 + 11, PORT - 28, (FL + IPB) / 2), ((gx0 + gx1) / 2, (gy0 + gy1) / 2, (FL + IPB) / 2),
              (xb, (gy0 + gy1) / 2, (FL + IPB) / 2), (xb, (gy0 + gy1) / 2, T + 60)]
