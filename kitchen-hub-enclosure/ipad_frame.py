@@ -171,7 +171,9 @@ corner = box(xb - 3 - RAMP - 6, 200, -200, PORT + 38, -5, T + 5)
 held = [p for p in pilots if p[0] > xb - 3 - RAMP - 6 + 3 and p[1] < PORT + 38 - 3]
 assert held == [(XI + 8, PORT + 30)], held
 for n, m, back in (('corner-test-frame', frame.intersection(corner, engine=E), False),
-                   ('corner-test-cover', cover.intersection(corner, engine=E), True)):
+                   ('corner-test-cover', cover.intersection(corner, engine=E).intersection(      # only the L over the border,
+                       trimesh.boolean.union([box(IW / 2 - 18, 200, -200, 400, -5, T + 5),      # the plug recess and the exit
+                                              box(-200, 200, -200, 15, -5, T + 5)], engine=E), engine=E), True)):
     assert m.is_watertight and len(m.split(only_watertight=False)) == 1, n
     m = mirrored(m)
     if back: m.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0]))   # visible back face down
