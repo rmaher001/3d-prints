@@ -129,7 +129,7 @@ for name, m in [('asm-frame', frame), ('asm-cover', lifted), ('asm-ipad', ipad),
 
 # ---- back cover for the smooth plate: 267 x 196 does not fit the 256 bed flat, so it splits in two at x = -45, clear of
 # every screw pilot. Each half screws straight to the one-piece frame (4 screws each), so the seam carries no load.
-# Both halves print with the visible back face down on the plate.
+# Both halves print FACE-UP, visible back face on top, and get ironed: a plate-side face came out with unfused lines.
 XC = -45.0
 for x, y in pilots: assert abs(x - XC) > 4, 'cover split crosses a screw hole'
 x0_, x1_ = cover.bounds[0][0] - 1, cover.bounds[1][0] + 1
@@ -139,7 +139,7 @@ halves = {'cover-narrow': cover.intersection(box(x0_, XC - 0.1, y0_, y1_, -1, T 
 for n, m in halves.items():
     held = [p for p in pilots if (p[0] < XC) == (n == 'cover-narrow')]
     assert m.is_watertight and len(m.split(only_watertight=False)) == 1 and len(held) == 4, (n, len(held))
-    m = mirrored(m); m.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0]))
+    m = mirrored(m)                                # face-up: the visible back face on top, ironed
     m.apply_translation(-m.bounds[0]); m.export(n + '.stl')
     fp = m.bounds[1] - m.bounds[0]
     assert fp[0] <= 245 and fp[1] <= 245, (n, fp)
@@ -159,7 +159,7 @@ assert len(held) == 4, held                        # bottom (0), side (port, upp
 for n, m, back in (('fit-test-frame', fc, False), ('fit-test-cover', cc, True)):
     assert m.is_watertight and len(m.split(only_watertight=False)) == 1, n
     m = mirrored(m)
-    if back: m.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0]))   # visible back face down
+    # covers print face-up (visible back face on top, ironed in the slicer)
     m.apply_translation(-m.bounds[0]); m.export(n + '.stl')
     fp = m.bounds[1] - m.bounds[0]
     assert fp[0] <= 245 and fp[1] <= 245, (n, fp)
@@ -178,7 +178,7 @@ for n, m, back in (('corner-test-frame', frame.intersection(corner, engine=E), F
                                               box(-200, 200, -200, 15, -5, T + 5)], engine=E), engine=E), True)):
     assert m.is_watertight and len(m.split(only_watertight=False)) == 1, n
     m = mirrored(m)
-    if back: m.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0]))   # visible back face down
+    # covers print face-up (visible back face on top, ironed in the slicer)
     m.apply_translation(-m.bounds[0]); m.export(n + '.stl')
     fp = m.bounds[1] - m.bounds[0]
     print(f'{n}: {fp[0]:.1f} x {fp[1]:.1f} on the bed, {fp[2]:.1f} tall, {m.volume / 1000:.1f} cm3')
