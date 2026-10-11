@@ -182,3 +182,13 @@ for n, m, back in (('corner-test-frame', frame.intersection(corner, engine=E), F
     m.apply_translation(-m.bounds[0]); m.export(n + '.stl')
     fp = m.bounds[1] - m.bounds[0]
     print(f'{n}: {fp[0]:.1f} x {fp[1]:.1f} on the bed, {fp[2]:.1f} tall, {m.volume / 1000:.1f} cm3')
+
+# ---- standing finish test: the port-side bottom corner of the real frame, stood up and turned exactly like
+# frame-standing.stl, to see the front face, the 4 mm front round and the lip as the full frame will print them.
+sct = frame.intersection(box(60.0, 200, -200, 45.0, -5, T + 5), engine=E)
+assert sct.is_watertight and len(sct.split(only_watertight=False)) == 1
+sct = mirrored(sct)
+sct.apply_transform(trimesh.transformations.rotation_matrix(np.radians(90), [1, 0, 0]))
+sct.apply_transform(trimesh.transformations.rotation_matrix(np.radians(45), [0, 0, 1]))
+sct.apply_translation(-sct.bounds[0]); sct.export('standing-test.stl')
+print('standing finish test', np.round(sct.bounds[1], 1), round(sct.volume / 1000, 1), 'cm3')
