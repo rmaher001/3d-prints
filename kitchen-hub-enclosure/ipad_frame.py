@@ -141,17 +141,18 @@ lifted = cover.copy(); lifted.apply_translation((0, 0, 40))
 for name, m in [('asm-frame', frame), ('asm-cover', lifted), ('asm-ipad', ipad), ('asm-cable', trimesh.util.concatenate([cable, plug]))]:
     mirrored(m).export(name + '.stl')
 
-# ---- back cover for the smooth plate: 267 x 196 does not fit the 256 bed flat, so it splits in two at x = -45, clear of
-# every screw pilot. Each half screws straight to the one-piece frame (4 screws each), so the seam carries no load.
+# ---- back cover for the smooth plate: 274 x 203 does not fit the 256 bed flat, so it splits in two just beside the
+# centre screws (x = -6): near enough the middle to read as centred, and the seam clears the centre countersinks by
+# 2.8 mm. Each half screws straight to the one-piece frame (4 screws each), so the seam carries no load.
 # Both halves print FACE-UP, visible back face on top, and get ironed: a plate-side face came out with unfused lines.
-XC = -45.0
+XC = -6.0
 for x, y in pilots: assert abs(x - XC) > 4, 'cover split crosses a screw hole'
 x0_, x1_ = cover.bounds[0][0] - 1, cover.bounds[1][0] + 1
 y0_, y1_ = cover.bounds[0][1] - 1, cover.bounds[1][1] + 1
-halves = {'cover-narrow': cover.intersection(box(x0_, XC - 0.1, y0_, y1_, -1, T + 1), engine=E),
-          'cover-wide': cover.intersection(box(XC + 0.1, x1_, y0_, y1_, -1, T + 1), engine=E)}
+halves = {'cover-plain-half': cover.intersection(box(x0_, XC - 0.1, y0_, y1_, -1, T + 1), engine=E),
+          'cover-port-half': cover.intersection(box(XC + 0.1, x1_, y0_, y1_, -1, T + 1), engine=E)}
 for n, m in halves.items():
-    held = [p for p in pilots if (p[0] < XC) == (n == 'cover-narrow')]
+    held = [p for p in pilots if (p[0] < XC) == (n == 'cover-plain-half')]
     assert m.is_watertight and len(m.split(only_watertight=False)) == 1 and len(held) == 4, (n, len(held))
     m = mirrored(m)                                # face-up: the visible back face on top, ironed
     m.apply_translation(-m.bounds[0]); m.export(n + '.stl')
