@@ -70,7 +70,10 @@ cuts = [step,
         box(xb - 3, gx1, gy0, gy1, FL, T + 1),                                 # round the corner, along the bottom
         trimesh.convex.convex_hull(np.array([[x, y, z] for y in (gy0, gy1) for x, z in
             ((xb - 3 + 0.01, FL), (xb - 3 + 0.01, T + 1), (xb - 3 - RAMP, T + 1))]))]   # ramp: the cable rises to the exit
-cuts += [cyl(x, y, 1.1, IPB - 7, T + 1) for x, y in pilots]                    # 2.2 mm pilots, 7 mm deep
+# M3 x 5 x 4 heat-set inserts (Bambu kit) for the cover's 8 screws and the stand's 3; hole size from the practice block
+INS_D, INS_L = 4.1, 5.5                            # insert hole diameter (practice block winner), depth (insert 4 + 1.5)
+STAND = [(-60.0, YB - 12.5), (-15.0, YB - 12.5), (40.0, YB - 12.5)]   # stand screws: bottom border, below the cable groove
+cuts += [cyl(x, y, INS_D / 2, IPB - INS_L, T + 1) for x, y in pilots + STAND]
 frame = trimesh.boolean.difference([frame] + cuts, engine=E)
 
 ipad = box(-IW/2, IW/2, 0, IH, FL, FL + IT)
@@ -103,7 +106,18 @@ ccuts = [box(IW / 2 - 2, IW / 2 + PLUG + 0.3, PORT - 30, PORT + 7, IPB - 1, IPB 
 for x, y in pilots:
     a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
     ring = lambda r, z: np.c_[x + r * np.cos(a), y + r * np.sin(a), np.full(40, z)]
-    ccuts.append(trimesh.convex.convex_hull(np.vstack([ring(1.4, IPB - 1), ring(1.4, T - 1.4), ring(2.8, T), ring(2.8, T + 1)])))  # 2.8 mm hole, 90 deg countersink at the back
+    ccuts.append(trimesh.convex.convex_hull(np.vstack([ring(1.7, IPB - 1), ring(1.7, T - 1.5), ring(3.2, T), ring(3.2, T + 1)])))  # M3 DIN 7991: 3.4 hole, 90 deg countersink to 6.4
+ccuts += [cyl(x, y, 1.7, IPB - 1, T + 1) for x, y in STAND]                    # the stand's M3 screws pass through
+# cleat bar (a separate part) held to the cover by 4 M2.6 x 8 flat-head self-tappers driven from the cover's inner face
+CY0, CY1, CD, CX = 36.0, 50.0, 6.0, 78.0          # bar bottom/top (frame y), depth behind the cover, half width
+CSX, CSY = (-65.0, -25.0, 25.0, 65.0), (CY0 + CD + CY1) / 2
+for x in CSX:
+    a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+    ring = lambda r, z: np.c_[x + r * np.cos(a), CSY + r * np.sin(a), np.full(40, z)]
+    ccuts.append(trimesh.convex.convex_hull(np.vstack([ring(2.6, IPB - 1), ring(2.6, IPB), ring(1.45, IPB + 1.15), ring(1.45, T + 1)])))
+bar = trimesh.convex.convex_hull(np.array([[x, y, z] for x in (-CX, CX) for y, z in
+          ((CY0 + CD, T), (CY1, T), (CY1, T + CD), (CY0, T + CD))]))   # underside sloping 45 deg down toward the back
+bar = trimesh.boolean.difference([bar] + [cyl(x, CSY, 1.1, T - 0.1, T + 5.5) for x in CSX], engine=E)   # 2.2 pilots
 cover = trimesh.boolean.difference([cover] + ccuts, engine=E)
 print('cable notch x', round(nx0, 1), 'to', round(nx1, 1), '=', round(nx1 - nx0, 1), 'mm')
 print('cover watertight', cover.is_watertight, '| overlaps frame mm3', round(cover.intersection(frame, engine=E).volume, 3),
@@ -144,6 +158,12 @@ for n, m in halves.items():
     fp = m.bounds[1] - m.bounds[0]
     assert fp[0] <= 245 and fp[1] <= 245, (n, fp)
     print(f'{n}: {fp[0]:.1f} x {fp[1]:.1f} on the bed, {fp[2]:.1f} thick, {len(held)} screws')
+
+# ---- cleat bar: prints with the face that sits on the cover down; its 45 deg underside is a self-supporting slope
+for x in CSX: assert abs(x - XC) > 6, 'bar screw too near the cover split'
+assert bar.is_watertight
+cb = mirrored(bar); cb.apply_translation(-cb.bounds[0]); cb.export('cleat-bar.stl')
+print('cleat bar', np.round(cb.bounds[1], 1), round(cb.volume / 1000, 1), 'cm3')
 
 # ---- fit-test pair, flat on the smooth plate: the connector half of the frame (seen from the back: the whole left side
 # with both corners, top and bottom out just past the middle) and the matching half of the back cover with the cable
