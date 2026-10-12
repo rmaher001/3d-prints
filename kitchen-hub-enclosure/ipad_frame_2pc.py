@@ -3,9 +3,10 @@
 # The halves meet in a straight seam down the middle of the front (x = 0) and overlap in a lap behind it: the left half's
 # back layer reaches over the right half to x = LAP, and one M3 x 8 countersunk screw at the top and one at the bottom
 # go from the back through that lap into heat-set inserts in the right half. The cable runs hidden inside the port-side
-# bottom corner and comes out of a C-shaped notch in the back at the seam, behind the stand. To fit the iPad: plug in, slide a half on from each side.
+# bottom corner and comes out of a sideways-U notch in the back at the seam, behind the stand. To fit the iPad: plug in, slide a half on from each side.
 # Writes frame-2pc-plain.stl and frame-2pc-port.stl (back down, ready for the bed) and frame-2pc-preview.npz.
 import os, runpy, numpy as np, trimesh
+from shapely.geometry import Point
 HERE = os.path.dirname(os.path.abspath(__file__))
 TMP = os.path.join(HERE, '.2pc-build'); os.makedirs(TMP, exist_ok=True)
 cwd = os.getcwd(); os.chdir(TMP)                       # the one-piece script writes its own STLs; keep them out of the way
@@ -26,7 +27,7 @@ body = trimesh.boolean.union(g['slabs'], engine=E)
 back = trimesh.creation.extrude_polygon(env.buffer(-RIM + 0.05, join_style='round'), T - IPB).apply_translation((0, 0, IPB))
 body = trimesh.boolean.union([body, back], engine=E)
 # the cable corner: instead of the one-piece frame's narrow channels and ramp, one roomy space inside the border, closed
-# front and back, from the plug slot down the port-side border and along the bottom border to a C-shaped notch in the
+# front and back, from the plug slot down the port-side border and along the bottom border to a sideways-U notch in the
 # back at the seam (hidden behind the stand). The notch is open toward the other half, so the cable lies in from the side
 # with the halves apart; only the small iPad-end plug travels through the inside, from the notch to the plug slot. The cable and connector lie in it loosely. OUTW of wall to the outside (the back edge's 2 mm round included), 1.5 mm to the pocket's
 # button relief, and a 3 mm floor under the front face so the front skin bridges it cleanly when it prints back down.
@@ -39,8 +40,12 @@ SKIN = 1.5                                             # the back stays closed o
 rcorner = trimesh.creation.extrude_polygon(corner, T - SKIN - FLOOR).apply_translation((0, 0, FLOOR))
 IW = g['IW']
 slot = box(XI - 0.01, IW / 2 + PLUG, PORT - 30, PORT + 7, FL + g['IT'] - 7.3, T - SKIN)          # the plug, closed behind too
-NX0, NX1 = LAP, LAP + 12.0                             # where the cable leaves: a C-shaped notch in the port half's back at the
-notch = box(NX0 - 1, NX1, YB - B + OUTW, g['gy1'], T - SKIN - 0.5, T + 1)   # seam, open toward the other half, behind the stand
+# where the cable leaves: a sideways U in the port half's back at the seam, just wide enough for the 5 mm cable, open
+# toward the other half so the cable lies in from the side; it sits behind the stand
+UR, YU = 3.0, (YB - B + OUTW + gy1) / 2                # U radius (6 mm wide), on the bottom run's centre line
+NX0, NX1 = LAP, LAP + 6.0 + UR
+u2d = sbox(LAP - 1, YU - UR, NX1 - UR, YU + UR).union(Point(NX1 - UR, YU).buffer(UR, 32))
+notch = trimesh.creation.extrude_polygon(u2d, SKIN + 1.5).apply_translation((0, 0, T - SKIN - 0.5))
 keep = [slot, rcorner, notch] + [cyl(x, y, INS_D / 2, IPB - g['INS_L'], T + 1) for x, y in STAND]   # plug slot, cable corner, stand inserts
 for x in CSX:                                          # the cleat bar's M2.6 countersinks, from the pocket side as before
     a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
