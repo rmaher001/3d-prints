@@ -9,30 +9,20 @@ frame, cover, box, cyl = g['frame'], g['cover'], g['box'], g['cyl']
 IW, IH, FL, T, IPB, YB, B, XI, PORT = (g[k] for k in ('IW', 'IH', 'FL', 'T', 'IPB', 'YB', 'B', 'XI', 'PORT'))
 gx0, gx1, gy0, gy1, xb, LIP = g['gx0'], g['gx1'], g['gy0'], g['gy1'], (g['nx0'] + g['nx1']) / 2, 3.0
 # pads the base screws into: 12 mm round, 3.5 mm proud of the cover, 2.2 mm pilots 5 mm deep for BT2.6x8 screws
-# the base sits flat and flush on the back (no pads, no gap). Its screws go from inside the base through its front wall
-# and the cover into the frame's solid bottom border, below the cable channel: clearance holes in the cover, 2.2 mm
-# pilots 6 mm deep in the frame, BT2.6x10 screws (tip 1 mm short of the pilot floor).
+# the base sits flat and flush on the back (no pads, no gap). Its M3 screws go from inside the base through its front
+# wall and the cover into heat-set inserts in the frame's bottom border; frame and cover already carry those holes.
 PADH = 0.0
-PADS = [(-60.0, -13.0), (-15.0, -13.0), (40.0, -13.0)]
-cover = trimesh.boolean.difference([cover] + [cyl(px, py, 1.5, IPB - 0.1, T + 0.1) for px, py in PADS], engine=E)
-frame = trimesh.boolean.difference([frame] + [cyl(px, py, 1.1, IPB - 6, IPB + 0.01) for px, py in PADS], engine=E)
+PADS = g['STAND']
 # French cleat near the top of the base, as a keyhole: a separate printed bar, its underside sloping down toward the back
 # at 45 deg, held to the cover by 4 countersunk BT2.6x8 screws driven from the cover's inner face (heads flush, the iPad
 # lies on them). The base's pocket opens only on its front face (hidden behind the cover), closed at the top so nothing
 # collects there: the bar goes in 8 mm high and drops onto the hook. The bottom screws stop it lifting back out.
-CY0, CY1, CD, CC, CX, DROP = 36.0, 50.0, 6.0, 0.3, 78.0, 8.0
+CY0, CY1, CD, CX, CC, DROP = g['CY0'], g['CY1'], g['CD'], g['CX'], 0.3, 8.0   # the bar as the frame file defines it
 def cleat(c=0.0, top=None):
     y1 = CY1 + c if top is None else top
     return trimesh.convex.convex_hull(np.array([[x, y, z] for x in (-CX - c, CX + c) for y, z in
         ((CY0 + CD - c * 0.41, T - 0.01), (y1, T - 0.01), (y1, T + CD + c), (CY0 - c * 2.41, T + CD + c))]))
-CSX = (-65.0, -25.0, 25.0, 65.0); CSY = (CY0 + CD + CY1) / 2          # bar screws, clear of the cover split at x = -45
-bar = trimesh.boolean.difference([cleat()] + [cyl(x, CSY, 1.1, T + 0.5, T + CD + 0.1) for x in CSX], engine=E)
-csk = []
-for x in CSX:                                      # through the cover, 90 deg countersink on its inner (iPad) face
-    a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
-    ring = lambda rr, z: np.c_[x + rr * np.cos(a), CSY + rr * np.sin(a), np.full(40, z)]
-    csk.append(trimesh.convex.convex_hull(np.vstack([ring(2.8, IPB - 0.5), ring(2.8, IPB), ring(1.4, IPB + 1.4), ring(1.4, T + 0.5)])))
-cover = trimesh.boolean.difference([cover] + csk, engine=E)
+bar = g['bar']                                     # the real bar; its screw holes are already in the cover
 # ---- assembly: frame stands leaning back 15 deg on the base; world x across, y front-to-back, z up
 TILT, LIFT = 15, 26
 tn, cs = np.tan(np.radians(TILT)), np.cos(np.radians(TILT))

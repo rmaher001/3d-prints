@@ -4,7 +4,7 @@
 # its edge on the glass left sharp; at 45 deg it prints without supports when the frame stands on its long edge.
 # The iPad is held by a 2.5 mm contact band at the front of the pocket wall; behind that the wall steps back 1.2 mm
 # all round so no side button is ever pressed, wherever it sits. The plug sits in a slot at the port, its cable runs
-# in a groove down the port side and along the bottom to the base. Pilot holes take BT2.6x8 screws through the cover.
+# in a groove down the port side and along the bottom to the base. M3 heat-set inserts take M3x6 countersunk screws through the cover.
 # Writes frame.stl (frame coordinates, front face at z=0), frame-standing.stl (stood on its bottom edge, turned 45 deg:
 # it does not fit the 256 mm bed flat), cover-standing.stl, and the cover in two halves for the smooth plate.
 import numpy as np, trimesh
@@ -109,7 +109,7 @@ for x, y in pilots:
     ccuts.append(trimesh.convex.convex_hull(np.vstack([ring(1.7, IPB - 1), ring(1.7, T - 1.5), ring(3.2, T), ring(3.2, T + 1)])))  # M3 DIN 7991: 3.4 hole, 90 deg countersink to 6.4
 ccuts += [cyl(x, y, 1.7, IPB - 1, T + 1) for x, y in STAND]                    # the stand's M3 screws pass through
 # cleat bar (a separate part) held to the cover by 4 M2.6 x 8 flat-head self-tappers driven from the cover's inner face
-CY0, CY1, CD, CX = 36.0, 50.0, 6.0, 78.0          # bar bottom/top (frame y), depth behind the cover, half width
+CY0, CY1, CD, CX = 36.0, 50.0, 7.0, 78.0          # bar bottom/top (frame y), depth (an M2.6x8 ends 1.5 mm short of its back), half width
 CSX, CSY = (-65.0, -25.0, 25.0, 65.0), (CY0 + CD + CY1) / 2
 for x in CSX:
     a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
@@ -117,7 +117,7 @@ for x in CSX:
     ccuts.append(trimesh.convex.convex_hull(np.vstack([ring(2.6, IPB - 1), ring(2.6, IPB), ring(1.45, IPB + 1.15), ring(1.45, T + 1)])))
 bar = trimesh.convex.convex_hull(np.array([[x, y, z] for x in (-CX, CX) for y, z in
           ((CY0 + CD, T), (CY1, T), (CY1, T + CD), (CY0, T + CD))]))   # underside sloping 45 deg down toward the back
-bar = trimesh.boolean.difference([bar] + [cyl(x, CSY, 1.1, T - 0.1, T + 5.5) for x in CSX], engine=E)   # 2.2 pilots
+bar = trimesh.boolean.difference([bar] + [cyl(x, CSY, 1.1, T - 0.1, T + CD - 1.0) for x in CSX], engine=E)   # 2.2 pilots, 1 mm short of the bar's back
 cover = trimesh.boolean.difference([cover] + ccuts, engine=E)
 print('cable notch x', round(nx0, 1), 'to', round(nx1, 1), '=', round(nx1 - nx0, 1), 'mm')
 print('cover watertight', cover.is_watertight, '| overlaps frame mm3', round(cover.intersection(frame, engine=E).volume, 3),
