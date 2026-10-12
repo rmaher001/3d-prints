@@ -71,7 +71,7 @@ cuts = [step,
         trimesh.convex.convex_hull(np.array([[x, y, z] for y in (gy0, gy1) for x, z in
             ((xb - 3 + 0.01, FL), (xb - 3 + 0.01, T + 1), (xb - 3 - RAMP, T + 1))]))]   # ramp: the cable rises to the exit
 # M3 x 5 x 4 heat-set inserts (Bambu kit) for the cover's 8 screws and the stand's 3; hole size from the practice block
-INS_D, INS_L = 4.1, 5.5                            # insert hole diameter (practice block winner), depth (insert 4 + 1.5)
+INS_D, INS_L = 4.4, 5.5                            # insert hole diameter (practice block winner), depth (insert 4 + 1.5)
 STAND = [(-60.0, YB - 12.5), (-15.0, YB - 12.5), (40.0, YB - 12.5)]   # stand screws: bottom border, below the cable groove
 cuts += [cyl(x, y, INS_D / 2, IPB - INS_L, T + 1) for x, y in pilots + STAND]
 frame = trimesh.boolean.difference([frame] + cuts, engine=E)
