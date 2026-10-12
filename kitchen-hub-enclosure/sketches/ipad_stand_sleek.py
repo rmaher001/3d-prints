@@ -25,28 +25,39 @@ def along_x(poly, x0, x1):                            # extrude a (y, z) profile
     m = trimesh.creation.extrude_polygon(poly, x1 - x0)
     m.apply_transform(np.array([[0, 0, 1, x0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]], float))
     return m
-stand = along_x(profile, -W / 2, W / 2)
-inner = profile.buffer(-SHELL)
-stand = stand.difference(along_x(inner, -W / 2 + SHELL, W / 2 - SHELL), engine=E)
-# right-end post: rises beside the iPad's right edge to just above the port. The L plug sits in a pocket in it, open
-# toward the iPad and at the top (the iPad goes in with the cable already plugged in, plug first down into the pocket),
-# and the cable runs down inside it into the stand, so the plug can't wobble and no cable shows.
+def along_y(poly, y0, y1):                            # extrude an (x, z) outline front to back
+    m = trimesh.creation.extrude_polygon(poly, y1 - y0)
+    m.apply_transform(np.array([[1, 0, 0, 0], [0, 0, -1, y1], [0, 1, 0, 0], [0, 0, 0, 1]], float))   # keeps it right-handed
+    return m
+opening = lambda p, r: p.buffer(-r, join_style='round').buffer(r, join_style='round')   # rounds the outside corners
+# right-end post: rises beside the iPad's right edge to just above the port. The L plug sits in a pocket in it that is
+# open only toward the iPad: set the iPad in the ledge a little to the left, plug in, and slide it right so the plug
+# goes into the pocket. The cable runs down inside the post into the stand, so the plug can't wobble and nothing shows.
 PLUGZ = IH / 2                                        # the port is halfway up the right edge
-PW_, PTOP = 18.0, PLUGZ + 14.0                       # post width past the iPad's edge, its top along the screen
-def along_x_local(u0, u1, v0, v1, x0, x1): return along_x(quad(u0, u1, v0, v1), x0, x1)
-post = along_x(unary_union([quad(-2.3, IT + TAPE + REST, -8, PTOP), profile]).buffer(0), IW / 2 + 0.3, IW / 2 + PW_)
-post = post.intersection(along_x(quad(-2.3, IT + TAPE + REST + 40, -40, PTOP).union(sbox(0, 0, D, H)), IW / 2 + 0.3, IW / 2 + PW_), engine=E)
-stand = trimesh.boolean.union([stand, post], engine=E)
-pocket = along_x(quad(0.0, IT + 0.6, -12, PTOP + 5), IW / 2 - 1, IW / 2 + 15.5)          # plug body, elbow and cable
+PW_, PTOP, RR, RE = 18.0, PLUGZ + 14.0, 1.2, 4.0      # post width past the iPad's edge, its top; edge rounds (side, front/top)
+X0, X1 = -W / 2, IW / 2 + PW_
+prof_main = opening(profile, RR)
+prof_post = opening(unary_union([quad(-2.3, IT + TAPE + REST, -8, PTOP), profile]).buffer(0), RR)
+body = trimesh.boolean.union([along_x(prof_main, X0, IW / 2 + 1.0), along_x(prof_post, IW / 2 + 0.3, X1)], engine=E)   # one solid
+zt_main, zt_post = prof_main.bounds[3], prof_post.bounds[3]
+front = opening(sbox(X0, 0, X1, zt_main).union(sbox(IW / 2 + 0.3, 0, X1, zt_post)), RE)   # seen from the front
+plan = opening(sbox(X0 - 0.3, -0.3, X1 + 0.3, D + 0.3), RE)   # seen from above (0.3 proud: no faces coincide)
+plan_m = trimesh.creation.extrude_polygon(plan, 300); plan_m.apply_translation((0, 0, -10))
+def solid(m):                                         # drop the zero-area stray triangles a boolean can leave behind
+    return max(m.split(only_watertight=False), key=lambda q: abs(q.volume))
+stand = solid(body.intersection(along_y(front, -10, D + 10), engine=E).intersection(plan_m, engine=E))
+inner = prof_main.buffer(-SHELL)
+stand = stand.difference(along_x(inner, X0 + SHELL + RE, W / 2 - SHELL), engine=E)
+pocket = along_x(quad(0.0, IT + 0.6, -12, PTOP - 3), IW / 2 - 1, IW / 2 + 15.5)        # closed on top, 3 mm roof
 from shapely.geometry import LineString
 CU, CV = IT / 2, -7.0                                 # where the cable turns from the pocket into the stand
 tun2d = LineString([P(CU, CV), P(CU + 14, CV)]).buffer(3.2, 16)
-assert profile.buffer(-1.2).contains(tun2d), 'cable tunnel breaks the stand surface'
+assert prof_main.buffer(-1.2).contains(tun2d), 'cable tunnel breaks the stand surface'
 tunnel = along_x(tun2d, W / 2 - 30, IW / 2 + 14.0)    # from the pocket's foot, inward under the end wall into the hollow
 stand = stand.difference(trimesh.boolean.union([pocket, tunnel], engine=E), engine=E)
+assert stand.is_watertight and len(stand.split(only_watertight=False)) == 1, 'stand is not one solid'
 def ipad_pt(x, u, v): y, z = P(u, v); return np.array([x, y, z])
 xc = IW / 2 + 11.0
-assert stand.is_watertight
 ipad = trimesh.creation.box((IW, IT, IH)); ipad.apply_translation((0, IT / 2, IH / 2))
 R = np.eye(4); R[1:3, 1:3] = np.array([[U[0], V[0]], [U[1], V[1]]]); R[1:3, 3] = O
 ipad.apply_transform(R)
