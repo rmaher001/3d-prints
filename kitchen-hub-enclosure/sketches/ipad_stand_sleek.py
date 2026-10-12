@@ -1,8 +1,7 @@
 # Kitchen hub, no-frame option: a low charcoal stand as wide as the iPad. The bare iPad leans back 15 deg on it, its
 # bottom edge in a ledge, its aluminium back held to a short back rest with 3M poster tape. The stand is one extruded
 # side profile (a wedge, hollow inside for the smart switch and the cable), so it prints lying on its base with no
-# overhang past 45 deg. The L plug sticks out of the iPad's right edge; its cable drops beside the iPad into a hole
-# in the stand's right end.
+# overhang past 45 deg. A slim post at the right end holds the L plug and hides its cable on the way into the stand.
 # Writes stand-sleek-preview.json (meshes for the viewer page), world x across, y front to back, z up.
 import json, base64, numpy as np, trimesh
 from shapely.geometry import Polygon, box as sbox
@@ -29,16 +28,24 @@ def along_x(poly, x0, x1):                            # extrude a (y, z) profile
 stand = along_x(profile, -W / 2, W / 2)
 inner = profile.buffer(-SHELL)
 stand = stand.difference(along_x(inner, -W / 2 + SHELL, W / 2 - SHELL), engine=E)
-# cable: out of the L plug at the iPad's right edge, down beside the iPad and into a hole in the stand's right end
+# right-end post: rises beside the iPad's right edge to just above the port. The L plug sits in a pocket in it, open
+# toward the iPad and at the top (the iPad goes in with the cable already plugged in, plug first down into the pocket),
+# and the cable runs down inside it into the stand, so the plug can't wobble and no cable shows.
 PLUGZ = IH / 2                                        # the port is halfway up the right edge
+PW_, PTOP = 18.0, PLUGZ + 14.0                       # post width past the iPad's edge, its top along the screen
+def along_x_local(u0, u1, v0, v1, x0, x1): return along_x(quad(u0, u1, v0, v1), x0, x1)
+post = along_x(unary_union([quad(-2.3, IT + TAPE + REST, -8, PTOP), profile]).buffer(0), IW / 2 + 0.3, IW / 2 + PW_)
+post = post.intersection(along_x(quad(-2.3, IT + TAPE + REST + 40, -40, PTOP).union(sbox(0, 0, D, H)), IW / 2 + 0.3, IW / 2 + PW_), engine=E)
+stand = trimesh.boolean.union([stand, post], engine=E)
+pocket = along_x(quad(0.0, IT + 0.6, -12, PTOP + 5), IW / 2 - 1, IW / 2 + 15.5)          # plug body, elbow and cable
+from shapely.geometry import LineString
+CU, CV = IT / 2, -7.0                                 # where the cable turns from the pocket into the stand
+tun2d = LineString([P(CU, CV), P(CU + 14, CV)]).buffer(3.2, 16)
+assert profile.buffer(-1.2).contains(tun2d), 'cable tunnel breaks the stand surface'
+tunnel = along_x(tun2d, W / 2 - 30, IW / 2 + 14.0)    # from the pocket's foot, inward under the end wall into the hollow
+stand = stand.difference(trimesh.boolean.union([pocket, tunnel], engine=E), engine=E)
 def ipad_pt(x, u, v): y, z = P(u, v); return np.array([x, y, z])
 xc = IW / 2 + 11.0
-HY, HZ = 36.0, 9.0                                    # the hole in the right end, inside the hollow
-from shapely.geometry import Point
-assert inner.buffer(-3.5).contains(Point(HY, HZ)), 'cable hole not inside the hollow'
-hole = trimesh.creation.cylinder(radius=3.2, height=20, sections=32)
-hole.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])); hole.apply_translation((W / 2, HY, HZ))
-stand = stand.difference(hole, engine=E)
 assert stand.is_watertight
 ipad = trimesh.creation.box((IW, IT, IH)); ipad.apply_translation((0, IT / 2, IH / 2))
 R = np.eye(4); R[1:3, 1:3] = np.array([[U[0], V[0]], [U[1], V[1]]]); R[1:3, 3] = O
@@ -48,8 +55,7 @@ plug = trimesh.util.concatenate([trimesh.creation.box((14.5, 7, 10)).apply_trans
                                  trimesh.creation.box((6, 4.5, 17)).apply_translation((IW / 2 + 11, IT / 2, PLUGZ - 13))])
 plug.apply_transform(R)
 s = trimesh.creation.icosphere(subdivisions=1, radius=2.5)
-pts = [ipad_pt(xc, IT / 2, PLUGZ - 22), ipad_pt(xc, IT / 2, 12), np.array((xc, HY - 6, HZ + 3)), np.array((W / 2 + 4, HY, HZ)),
-       np.array((W / 2 - 10, HY, HZ)), np.array((65, 42, 8))]
+pts = [ipad_pt(xc, IT / 2, PLUGZ - 22), ipad_pt(xc, CU, CV), ipad_pt(xc - 4, CU + 6, CV), ipad_pt(W / 2 - 26, CU + 8, CV), np.array((65, 42, 8))]
 cable = trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s.vertices + a, s.vertices + b])) for a, b in zip(pts, pts[1:])])
 switch = trimesh.creation.box((60, 20, 12)); switch.apply_translation((35, 42, SHELL + 6))
 pw = [np.array((35 - 30, 42, 8)), np.array((-40, 50, 5)), np.array((-40, D + 25, 4))]
