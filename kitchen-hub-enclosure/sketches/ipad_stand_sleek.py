@@ -68,7 +68,7 @@ HX0, HX1 = X0 + SHELL + RP, W / 2 - SHELL            # the hollow (clear of the 
 stand = stand.difference(along_x(inner, HX0, HX1), engine=E)
 BY0, BY1 = SHELL + 1.0, D - SHELL - 1.0                # the bottom panel: SHELL thick, flush with the underside, 0.2 all round
 opening_cut = trimesh.creation.box((HX1 - HX0, BY1 - BY0, SHELL + 1)); opening_cut.apply_translation(((HX0 + HX1) / 2, (BY0 + BY1) / 2, SHELL / 2 - 0.5))
-BOSS = [(-W / 2 + 18, 11.0), (80.0, 11.0), (-W / 2 + 18, D - 13.0), (W / 2 - 18, D - 13.0)]   # screw posts for the bottom panel
+BOSS = [(-W / 2 + 22, 11.0), (80.0, 11.0), (-W / 2 + 22, D - 13.0), (W / 2 - 18, D - 13.0)]   # screw posts for the bottom panel, countersinks 4 mm in from its edge
 cylz = lambda x, y, r, z0, z1: trimesh.creation.cylinder(radius=r, height=z1 - z0, sections=32).apply_translation((x, y, (z0 + z1) / 2))
 bosses = trimesh.boolean.union([cylz(x, y, 4.0, SHELL - 0.01, 300) for x, y in BOSS], engine=E)   # posts run up to the roof
 bosses = bosses.intersection(along_x(prof_main, X0, X1), engine=E)
@@ -102,7 +102,7 @@ for x0, x1 in CRX:
             rolls.append(r)
     cradles.append(trimesh.boolean.difference([outer] + cuts_, engine=E))
 ptab = trimesh.creation.box((2 * PCR - 0.4, D - 0.2 - (BY1 - 0.4), SHELL + 0.5)); ptab.apply_translation((0, (BY1 - 0.4 + D - 0.2) / 2, (SHELL + 0.5) / 2))
-LX0, LX1, LY1, LZ = HX1 - 3.0, IW / 2 + PDEEP - 2.0, 13.0, 8.0   # the cable channel under the post (see below)
+LX0, LX1, LY1, LZ = IW / 2 - 22.0, IW / 2 + PDEEP - 2.0, 13.0, 8.0   # from where the cable drops before the 2 cm slide   # the cable channel under the post (see below)
 tongue = trimesh.creation.box((LX1 - 0.2 - (HX1 - 0.4), LY1 - 0.2 - (BY0 + 0.2), SHELL)); tongue.apply_translation(((HX1 - 0.4 + LX1 - 0.2) / 2, (BY0 + 0.2 + LY1 - 0.2) / 2, SHELL / 2))
 panel = trimesh.boolean.union([panel, ptab, tongue] + cradles, engine=E)
 steel = trimesh.util.concatenate(rolls)
