@@ -64,6 +64,8 @@ def solid(m):                                         # drop the zero-volume str
 stand = solid(body.intersection(along_y(front, -10, D + 10), engine=E).intersection(plan_m, engine=E))
 inner = prof_main.buffer(-SHELL)
 inner = max(getattr(inner, 'geoms', [inner]), key=lambda q: q.area)   # the lip is too thin to be hollow
+inner = inner.difference(Polygon([(-50, -50), (Y45 := 20.0, Y45), (Y45, 400), (-50, 400)]))   # under the ledge, no hollow above a 45 deg line up
+inner = max(getattr(inner, 'geoms', [inner]), key=lambda q: q.area)            # from the front wall: that ceiling prints without supports
 HX0, HX1 = X0 + SHELL + RP, W / 2 - SHELL            # the hollow (clear of the rounded far-end corners), and the opening below it
 stand = stand.difference(along_x(inner, HX0, HX1), engine=E)
 BY0, BY1 = SHELL + 1.0, D - SHELL - 1.0                # the bottom panel: SHELL thick, flush with the underside, 0.2 all round
@@ -102,7 +104,7 @@ for x0, x1 in CRX:
             rolls.append(r)
     cradles.append(trimesh.boolean.difference([outer] + cuts_, engine=E))
 ptab = trimesh.creation.box((2 * PCR - 0.4, D - 0.2 - (BY1 - 0.4), SHELL + 0.5)); ptab.apply_translation((0, (BY1 - 0.4 + D - 0.2) / 2, (SHELL + 0.5) / 2))
-LX0, LX1, LY1, LZ = IW / 2 - 22.0, IW / 2 + PDEEP - 2.0, 13.0, 8.0   # from where the cable drops before the 2 cm slide   # the cable channel under the post (see below)
+LX0, LX1, LY1, LZ = IW / 2 - 30.0, IW / 2 + PDEEP - 2.0, 13.0, 8.0   # from where the cable drops before the 2 cm slide, with room to turn up   # the cable channel under the post (see below)
 tongue = trimesh.creation.box((LX1 - 0.2 - (HX1 - 0.4), LY1 - 0.2 - (BY0 + 0.2), SHELL)); tongue.apply_translation(((HX1 - 0.4 + LX1 - 0.2) / 2, (BY0 + 0.2 + LY1 - 0.2) / 2, SHELL / 2))
 panel = trimesh.boolean.union([panel, ptab, tongue] + cradles, engine=E)
 steel = trimesh.util.concatenate(rolls)
