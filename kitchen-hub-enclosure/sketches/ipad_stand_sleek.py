@@ -115,7 +115,8 @@ from shapely.geometry import LineString
 # with the bottom panel off the cable lays in from below (no hole for a plug to pass through); a tongue on the panel
 # closes the channel again
 layin = trimesh.creation.box((LX1 - LX0, LY1 - BY0, LZ + 1)); layin.apply_translation(((LX0 + LX1) / 2, (BY0 + LY1) / 2, LZ / 2 - 0.5))
-stand = stand.difference(solid(trimesh.boolean.union([pocket, layin], engine=E)), engine=E)
+drop = along_x(quad(0.0, IT + 0.6, -12, 1.0), LX0, IW / 2 - TUCK)   # the post's side open all the way down, behind the lip:
+stand = stand.difference(solid(trimesh.boolean.union([pocket, layin, drop], engine=E)), engine=E)   # the cable just drops in
 stand = solid(stand)
 assert stand.is_watertight and len(stand.split(only_watertight=False)) == 1, 'stand is not one solid'   # open at the bottom: one surface
 def ipad_pt(x, u, v): y, z = P(u, v); return np.array([x, y, z])
