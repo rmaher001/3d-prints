@@ -67,18 +67,31 @@ bosses = bosses.intersection(along_x(prof_main, X0, X1), engine=E)
 stand = trimesh.boolean.difference([solid(trimesh.boolean.union([stand, solid(bosses) if len(bosses.split(only_watertight=False)) == 1 else bosses], engine=E)), opening_cut] +
                                    [cylz(x, y, 2.2, SHELL - 0.5, SHELL + 5.5) for x, y in BOSS], engine=E)   # M3 heat-set inserts
 power_hole = trimesh.creation.cylinder(radius=3.2, height=20, sections=32)
-power_hole.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])); power_hole.apply_translation((40, D, SHELL + 4.5))
+power_hole.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])); power_hole.apply_translation((85, D, SHELL + 4.5))
 stand = stand.difference(power_hole, engine=E)
 panel = trimesh.creation.box((HX1 - HX0 - 0.4, BY1 - BY0 - 0.4, SHELL)); panel.apply_translation(((HX0 + HX1) / 2, (BY0 + BY1) / 2, SHELL / 2))
 a_ = np.linspace(0, 2 * np.pi, 32, endpoint=False)
 csk = [trimesh.convex.convex_hull(np.vstack([np.c_[x + r * np.cos(a_), y + r * np.sin(a_), np.full(32, z)] for r, z in ((3.2, -1), (3.2, 0), (1.7, 1.5), (1.7, SHELL + 1))])) for x, y in BOSS]
-# a tray on the panel for the ballast: about 400 g of steel low at the back, so a tap on the screen can't tip it over
-TX0, TX1, TY0, TY1, TRIM = -94.0, -10.0, D - 45.0, D - 7.0, 6.0
-tray = trimesh.boolean.difference([trimesh.creation.box((TX1 - TX0, TY1 - TY0, TRIM)).apply_translation(((TX0 + TX1) / 2, (TY0 + TY1) / 2, SHELL + TRIM / 2 - 0.01)),
-                                   trimesh.creation.box((TX1 - TX0 - 3.2, TY1 - TY0 - 3.2, TRIM + 1)).apply_translation(((TX0 + TX1) / 2, (TY0 + TY1) / 2, SHELL + TRIM / 2 + 0.5))], engine=E)
-panel = trimesh.boolean.union([panel, tray], engine=E)
+# ballast: four rolls of nickels (40 x 5 g each, 800 g), wrapped 21.2 x 78 mm, in two cradles of two on the panel's
+# back half, each roll in its own channel so nothing rolls or rattles
+ROLLD, ROLLL, RIB, RIBH = 22.0, 80.0, 1.6, 8.0        # roll with its wrapper and play, cradle wall, cradle height
+CRY0 = 27.5                                            # cradles from here back (tall enough behind the ledge, clear of the back screw posts)
+CRX = [(-112.0, -112.0 + ROLLL + 2 * RIB), (-27.0, -27.0 + ROLLL + 2 * RIB)]   # inside the end wall
+cradles, rolls = [], []
+for x0, x1 in CRX:
+    y1 = CRY0 + 2 * ROLLD + 3 * RIB
+    outer = trimesh.creation.box((x1 - x0, y1 - CRY0, RIBH)).apply_translation(((x0 + x1) / 2, (CRY0 + y1) / 2, SHELL + RIBH / 2 - 0.01))
+    cuts_ = []
+    for k in range(2):
+        cy = CRY0 + RIB + ROLLD / 2 + k * (ROLLD + RIB)
+        cuts_.append(trimesh.creation.box((x1 - x0 - 2 * RIB, ROLLD, RIBH + 1)).apply_translation(((x0 + x1) / 2, cy, SHELL + RIBH / 2 + 0.5)))
+        r = trimesh.creation.cylinder(radius=21.2 / 2, height=78.0, sections=32)
+        r.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])); r.apply_translation(((x0 + x1) / 2, cy, SHELL + 21.2 / 2 + 0.1))
+        rolls.append(r)
+    cradles.append(trimesh.boolean.difference([outer] + cuts_, engine=E))
+panel = trimesh.boolean.union([panel] + cradles, engine=E)
+steel = trimesh.util.concatenate(rolls)
 panel = trimesh.boolean.difference([panel] + csk, engine=E)                                        # M3 countersunk from below
-steel = trimesh.creation.box((TX1 - TX0 - 4, TY1 - TY0 - 4, 16.0)); steel.apply_translation(((TX0 + TX1) / 2, (TY0 + TY1) / 2, SHELL + 8))   # 76 x 34 x 16 mm, about 320 g
 pocket = along_x(quad(0.0, IT + 0.6, -12, PTOP - 3), IW / 2 - 1, IW / 2 + 15.5)        # closed on top, 3 mm roof
 from shapely.geometry import LineString
 CU, CV = IT / 2, -7.0                                 # where the cable turns from the pocket into the stand
@@ -98,10 +111,10 @@ plug = trimesh.util.concatenate([trimesh.creation.box((14.5, 7, 10)).apply_trans
                                  trimesh.creation.box((6, 4.5, 17)).apply_translation((IW / 2 + 11, IT / 2, PLUGZ - 13))])
 plug.apply_transform(R)
 s = trimesh.creation.icosphere(subdivisions=1, radius=2.5)
-pts = [ipad_pt(xc, IT / 2, PLUGZ - 22), ipad_pt(xc, CU, CV), ipad_pt(xc - 4, CU + 6, CV), ipad_pt(W / 2 - 26, CU + 8, CV), np.array((65, 42, 8))]
+pts = [ipad_pt(xc, IT / 2, PLUGZ - 22), ipad_pt(xc, CU, CV), ipad_pt(xc - 4, CU + 6, CV), ipad_pt(W / 2 - 26, CU + 8, CV), np.array((92, 40, 8)), np.array((70, 58, 8))]
 cable = trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s.vertices + a, s.vertices + b])) for a, b in zip(pts, pts[1:])])
-switch = trimesh.creation.box((60, 20, 12)); switch.apply_translation((35, 42, SHELL + 6))
-pw = [np.array((35, 52, 8)), np.array((40, D - 20, SHELL + 4.5)), np.array((40, D + 25, SHELL + 4.5))]
+switch = trimesh.creation.box((60, 20, 12)); switch.apply_translation((85, 62, SHELL + 6))   # placeholder size until measured
+pw = [np.array((85, 72, 8)), np.array((85, D - 8, SHELL + 4.5)), np.array((85, D + 25, SHELL + 4.5))]
 power = trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s.vertices + a, s.vertices + b])) for a, b in zip(pw, pw[1:])])
 print('stand %.0f W x %.0f D x %.0f H mm, %.0f cm3 | iPad top %.0f mm above the table | iPad overlaps stand mm3 %.2f' % (
     *(stand.bounds[1] - stand.bounds[0]), stand.volume / 1000, ipad.bounds[1][2], stand.intersection(ipad, engine=E).volume))
