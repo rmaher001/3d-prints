@@ -36,7 +36,7 @@ opening = lambda p, r: p.buffer(-r, join_style='round').buffer(r, join_style='ro
 # goes into the pocket. The cable runs down inside the post into the stand, so the plug can't wobble and nothing shows.
 PLUGZ = IH / 2                                        # the port is halfway up the right edge
 PW_, PTOP, RR, RS = 19.0, PLUGZ + 14.0, 1.2, 5.0      # post width past the iPad's edge, its top; side-profile rounds: at the lip, elsewhere
-TUCK, PDEEP = 1.5, 16.5                              # the iPad's edge tucks 1.5 into the post (the home button ring starts ~5 mm in); pocket depth past the edge
+TUCK, PDEEP = 3.0, 16.5                              # the iPad's edge tucks 3 into the post (tested: the lip may touch the home button ring, that is fine); pocket depth
 RF, RFL, RP, RPP = 8.0, 15.0, 12.0, 5.0              # rounds: post top and the far end's top (seen from the front); corners from above, at the post
 X0, X1 = -W / 2, IW / 2 + PW_
 lipzone = quad(-LIP - 2, 1.0, -12, LIPH + 2)          # the thin front lip keeps the small round; everything else the big one
