@@ -102,18 +102,20 @@ for x0, x1 in CRX:
             rolls.append(r)
     cradles.append(trimesh.boolean.difference([outer] + cuts_, engine=E))
 ptab = trimesh.creation.box((2 * PCR - 0.4, D - 0.2 - (BY1 - 0.4), SHELL + 0.5)); ptab.apply_translation((0, (BY1 - 0.4 + D - 0.2) / 2, (SHELL + 0.5) / 2))
-panel = trimesh.boolean.union([panel, ptab] + cradles, engine=E)
+LX0, LX1, LY1, LZ = HX1 - 3.0, IW / 2 + PDEEP - 2.0, 13.0, 8.0   # the cable channel under the post (see below)
+tongue = trimesh.creation.box((LX1 - 0.2 - (HX1 - 0.4), LY1 - 0.2 - (BY0 + 0.2), SHELL)); tongue.apply_translation(((HX1 - 0.4 + LX1 - 0.2) / 2, (BY0 + 0.2 + LY1 - 0.2) / 2, SHELL / 2))
+panel = trimesh.boolean.union([panel, ptab, tongue] + cradles, engine=E)
 steel = trimesh.util.concatenate(rolls)
 panel = trimesh.boolean.difference([panel] + csk, engine=E)                                        # M3 countersunk from below
 pocket = along_x(quad(0.0, IT + 0.6, -12, PTOP - 3), IW / 2 - TUCK - 1, IW / 2 + PDEEP)   # plug, L and cable; closed on top, 3 mm roof
 edge = along_x(quad(-0.3, IT + 0.6, -0.3, IH + 20), IW / 2 - TUCK - 1, IW / 2 + 0.5)     # the iPad's edge slot, out through the post's top
 pocket = solid(trimesh.boolean.union([pocket, edge], engine=E))
 from shapely.geometry import LineString
-CU, CV = IT / 2, -7.0                                 # where the cable turns from the pocket into the stand
-tun2d = LineString([P(CU, CV), P(CU + 14, CV)]).buffer(3.2, 16)
-assert prof_main.buffer(-1.2).contains(tun2d), 'cable tunnel breaks the stand surface'
-tunnel = along_x(tun2d, W / 2 - 30, IW / 2 + 14.0)    # from the pocket's foot, inward under the end wall into the hollow
-stand = stand.difference(solid(trimesh.boolean.union([pocket, tunnel], engine=E)), engine=E)
+# the cable's way in: the pocket's foot opens down into a channel along the underside that joins the bottom opening, so
+# with the bottom panel off the cable lays in from below (no hole for a plug to pass through); a tongue on the panel
+# closes the channel again
+layin = trimesh.creation.box((LX1 - LX0, LY1 - BY0, LZ + 1)); layin.apply_translation(((LX0 + LX1) / 2, (BY0 + LY1) / 2, LZ / 2 - 0.5))
+stand = stand.difference(solid(trimesh.boolean.union([pocket, layin], engine=E)), engine=E)
 stand = solid(stand)
 assert stand.is_watertight and len(stand.split(only_watertight=False)) == 1, 'stand is not one solid'   # open at the bottom: one surface
 def ipad_pt(x, u, v): y, z = P(u, v); return np.array([x, y, z])
@@ -126,7 +128,7 @@ plug = trimesh.util.concatenate([trimesh.creation.box((14.5, 7, 10)).apply_trans
                                  trimesh.creation.box((6, 4.5, 17)).apply_translation((IW / 2 + 11, IT / 2, PLUGZ - 13))])
 plug.apply_transform(R)
 s = trimesh.creation.icosphere(subdivisions=1, radius=2.5)
-pts = [ipad_pt(xc, IT / 2, PLUGZ - 22), ipad_pt(xc, CU, CV), ipad_pt(xc - 4, CU + 6, CV), ipad_pt(W / 2 - 26, CU + 8, CV), np.array((100, 22, 10)), np.array((100, 40, 30)), np.array((95, 50, 30))]
+pts = [ipad_pt(xc, IT / 2, PLUGZ - 22), ipad_pt(xc, IT / 2, -8), np.array((xc - 2, 8.0, SHELL + 2.7)), np.array((100, 8.0, SHELL + 2.7)), np.array((100, 30, 24)), np.array((95, 50, 30))]
 cable = trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s.vertices + a, s.vertices + b])) for a, b in zip(pts, pts[1:])])
 switch = trimesh.creation.box((60, 20, 12)); switch.apply_translation((80, 50, SHELL + 21.3 + 0.5 + 6))   # on the rolls; placeholder size until measured
 pw = [np.array((55, 50, 30)), np.array((40, 60, 34)), np.array((20, 82, 22)), np.array((0, D - 8, PZ + 4)), np.array((0, D - 2, PZ)), np.array((0, D + 25, PZ))]
