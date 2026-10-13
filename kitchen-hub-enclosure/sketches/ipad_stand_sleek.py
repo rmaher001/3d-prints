@@ -34,20 +34,45 @@ opening = lambda p, r: p.buffer(-r, join_style='round').buffer(r, join_style='ro
 # open only toward the iPad: set the iPad in the ledge a little to the left, plug in, and slide it right so the plug
 # goes into the pocket. The cable runs down inside the post into the stand, so the plug can't wobble and nothing shows.
 PLUGZ = IH / 2                                        # the port is halfway up the right edge
-PW_, PTOP, RR, RE = 18.0, PLUGZ + 14.0, 1.2, 4.0      # post width past the iPad's edge, its top; edge rounds (side, front/top)
+PW_, PTOP, RR, RS = 18.0, PLUGZ + 14.0, 1.2, 5.0      # post width past the iPad's edge, its top; side-profile rounds: at the lip, elsewhere
+RF, RP = 8.0, 5.0                                     # rounds seen from the front (top corners only) and from above
 X0, X1 = -W / 2, IW / 2 + PW_
-prof_main = opening(profile, RR)
-prof_post = opening(unary_union([quad(-2.3, IT + TAPE + REST, -8, PTOP), profile]).buffer(0), RR)
+lipzone = quad(-LIP - 2, 1.0, -12, LIPH + 2)          # the thin front lip keeps the small round; everything else the big one
+def round_profile(p):                                 # bottom edges stay square: a round that starts on the bed prints badly
+    p = p.union(sbox(0, -RS - 2, D, 0.5))
+    big = opening(p, RS).union(p.intersection(lipzone))   # round everything, then put the thin lip back
+    big = opening(big, RR).intersection(sbox(-50, 0, D + 50, 400))
+    return Polygon(max(getattr(big, "geoms", [big]), key=lambda q: q.area).exterior).simplify(0.02).buffer(0)   # no near-duplicate points
+prof_main = round_profile(profile)
+prof_post = round_profile(unary_union([quad(-2.3, IT + TAPE + REST, -8, PTOP), profile]).buffer(0))
 body = trimesh.boolean.union([along_x(prof_main, X0, IW / 2 + 1.0), along_x(prof_post, IW / 2 + 0.3, X1)], engine=E)   # one solid
 zt_main, zt_post = prof_main.bounds[3], prof_post.bounds[3]
-front = opening(sbox(X0, 0, X1, zt_main).union(sbox(IW / 2 + 0.3, 0, X1, zt_post)), RE)   # seen from the front
-plan = opening(sbox(X0 - 0.3, -0.3, X1 + 0.3, D + 0.3), RE)   # seen from above (0.3 proud: no faces coincide)
+front = opening(sbox(X0, -RF - 1, X1, zt_main).union(sbox(IW / 2 + 0.3, -RF - 1, X1, zt_post)), RF).intersection(sbox(X0 - 1, -0.5, X1 + 1, 300))   # seen from the front: top corners round, the edges on the bed stay square
+plan = opening(sbox(X0 - 0.3, -0.3, X1 + 0.3, D + 0.3), RP)   # seen from above (0.3 proud: no faces coincide)
 plan_m = trimesh.creation.extrude_polygon(plan, 300); plan_m.apply_translation((0, 0, -10))
-def solid(m):                                         # drop the zero-area stray triangles a boolean can leave behind
-    return max(m.split(only_watertight=False), key=lambda q: abs(q.volume))
+def solid(m):                                         # drop the zero-volume stray triangles a boolean can leave behind,
+    keep = [q for q in m.split(only_watertight=False) if q.is_watertight and abs(q.volume) > 1.0]   # keeping any hollow's
+    return trimesh.util.concatenate(keep)             # inside surface
 stand = solid(body.intersection(along_y(front, -10, D + 10), engine=E).intersection(plan_m, engine=E))
 inner = prof_main.buffer(-SHELL)
-stand = stand.difference(along_x(inner, X0 + SHELL + RE, W / 2 - SHELL), engine=E)
+inner = max(getattr(inner, 'geoms', [inner]), key=lambda q: q.area)   # the lip is too thin to be hollow
+HX0, HX1 = X0 + SHELL + RP, W / 2 - SHELL            # the hollow, and below it the opening the removable bottom closes
+stand = stand.difference(along_x(inner, HX0, HX1), engine=E)
+BY0, BY1 = SHELL + 1.0, D - SHELL - 1.0                # the bottom panel: SHELL thick, flush with the underside, 0.2 all round
+opening_cut = trimesh.creation.box((HX1 - HX0, BY1 - BY0, SHELL + 1)); opening_cut.apply_translation(((HX0 + HX1) / 2, (BY0 + BY1) / 2, SHELL / 2 - 0.5))
+BOSS = [(-W / 2 + 18, 11.0), (80.0, 11.0), (-W / 2 + 18, D - 13.0), (W / 2 - 18, D - 13.0)]   # screw posts for the bottom panel
+cylz = lambda x, y, r, z0, z1: trimesh.creation.cylinder(radius=r, height=z1 - z0, sections=32).apply_translation((x, y, (z0 + z1) / 2))
+bosses = trimesh.boolean.union([cylz(x, y, 4.0, SHELL - 0.01, 300) for x, y in BOSS], engine=E)   # posts run up to the roof
+bosses = bosses.intersection(along_x(prof_main, X0, X1), engine=E)
+stand = trimesh.boolean.difference([solid(trimesh.boolean.union([stand, solid(bosses) if len(bosses.split(only_watertight=False)) == 1 else bosses], engine=E)), opening_cut] +
+                                   [cylz(x, y, 2.2, SHELL - 0.5, SHELL + 5.5) for x, y in BOSS], engine=E)   # M3 heat-set inserts
+power_hole = trimesh.creation.cylinder(radius=3.2, height=20, sections=32)
+power_hole.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])); power_hole.apply_translation((-40, D, SHELL + 4.5))
+stand = stand.difference(power_hole, engine=E)
+panel = trimesh.creation.box((HX1 - HX0 - 0.4, BY1 - BY0 - 0.4, SHELL)); panel.apply_translation(((HX0 + HX1) / 2, (BY0 + BY1) / 2, SHELL / 2))
+a_ = np.linspace(0, 2 * np.pi, 32, endpoint=False)
+csk = [trimesh.convex.convex_hull(np.vstack([np.c_[x + r * np.cos(a_), y + r * np.sin(a_), np.full(32, z)] for r, z in ((3.2, -1), (3.2, 0), (1.7, 1.5), (1.7, SHELL + 1))])) for x, y in BOSS]
+panel = trimesh.boolean.difference([panel] + csk, engine=E)                                        # M3 countersunk from below
 pocket = along_x(quad(0.0, IT + 0.6, -12, PTOP - 3), IW / 2 - 1, IW / 2 + 15.5)        # closed on top, 3 mm roof
 from shapely.geometry import LineString
 CU, CV = IT / 2, -7.0                                 # where the cable turns from the pocket into the stand
@@ -55,7 +80,8 @@ tun2d = LineString([P(CU, CV), P(CU + 14, CV)]).buffer(3.2, 16)
 assert prof_main.buffer(-1.2).contains(tun2d), 'cable tunnel breaks the stand surface'
 tunnel = along_x(tun2d, W / 2 - 30, IW / 2 + 14.0)    # from the pocket's foot, inward under the end wall into the hollow
 stand = stand.difference(trimesh.boolean.union([pocket, tunnel], engine=E), engine=E)
-assert stand.is_watertight and len(stand.split(only_watertight=False)) == 1, 'stand is not one solid'
+stand = solid(stand)
+assert stand.is_watertight and len(stand.split(only_watertight=False)) == 1, 'stand is not one solid'   # open at the bottom: one surface
 def ipad_pt(x, u, v): y, z = P(u, v); return np.array([x, y, z])
 xc = IW / 2 + 11.0
 ipad = trimesh.creation.box((IW, IT, IH)); ipad.apply_translation((0, IT / 2, IH / 2))
@@ -69,13 +95,13 @@ s = trimesh.creation.icosphere(subdivisions=1, radius=2.5)
 pts = [ipad_pt(xc, IT / 2, PLUGZ - 22), ipad_pt(xc, CU, CV), ipad_pt(xc - 4, CU + 6, CV), ipad_pt(W / 2 - 26, CU + 8, CV), np.array((65, 42, 8))]
 cable = trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s.vertices + a, s.vertices + b])) for a, b in zip(pts, pts[1:])])
 switch = trimesh.creation.box((60, 20, 12)); switch.apply_translation((35, 42, SHELL + 6))
-pw = [np.array((35 - 30, 42, 8)), np.array((-40, 50, 5)), np.array((-40, D + 25, 4))]
+pw = [np.array((35 - 30, 42, 8)), np.array((-40, 45, SHELL + 4.5)), np.array((-40, D + 25, SHELL + 4.5))]
 power = trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s.vertices + a, s.vertices + b])) for a, b in zip(pw, pw[1:])])
 print('stand %.0f W x %.0f D x %.0f H mm, %.0f cm3 | iPad top %.0f mm above the table | iPad overlaps stand mm3 %.2f' % (
     *(stand.bounds[1] - stand.bounds[0]), stand.volume / 1000, ipad.bounds[1][2], stand.intersection(ipad, engine=E).volume))
 c = trimesh.util.concatenate([stand, ipad]).bounds.mean(0)
 out = {}
-for k, m in {'base': stand, 'ipad': ipad, 'display': display, 'plug': plug, 'cable': cable, 'switch': switch, 'power': power}.items():
+for k, m in {'base': stand, 'panel': panel, 'ipad': ipad, 'display': display, 'plug': plug, 'cable': cable, 'switch': switch, 'power': power}.items():
     v = m.vertices - c; v3 = np.c_[v[:, 0], v[:, 2], -v[:, 1]].astype(np.float32)
     out[k] = base64.b64encode(v3[m.faces].reshape(-1, 3).astype(np.float32).tobytes()).decode()
 json.dump(out, open('stand-sleek-preview.json', 'w'))
