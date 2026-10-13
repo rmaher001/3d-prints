@@ -35,7 +35,7 @@ opening = lambda p, r: p.buffer(-r, join_style='round').buffer(r, join_style='ro
 # goes into the pocket. The cable runs down inside the post into the stand, so the plug can't wobble and nothing shows.
 PLUGZ = IH / 2                                        # the port is halfway up the right edge
 PW_, PTOP, RR, RS = 18.0, PLUGZ + 14.0, 1.2, 5.0      # post width past the iPad's edge, its top; side-profile rounds: at the lip, elsewhere
-RF, RP = 8.0, 5.0                                     # rounds seen from the front (top corners only) and from above
+RF, RFL, RP, RPP = 8.0, 15.0, 12.0, 5.0              # rounds: post top and the far end's top (seen from the front); corners from above, at the post
 X0, X1 = -W / 2, IW / 2 + PW_
 lipzone = quad(-LIP - 2, 1.0, -12, LIPH + 2)          # the thin front lip keeps the small round; everything else the big one
 def round_profile(p):                                 # bottom edges stay square: a round that starts on the bed prints badly
@@ -47,8 +47,14 @@ prof_main = round_profile(profile)
 prof_post = round_profile(unary_union([quad(-2.3, IT + TAPE + REST, -8, PTOP), profile]).buffer(0))
 body = trimesh.boolean.union([along_x(prof_main, X0, IW / 2 + 1.0), along_x(prof_post, IW / 2 + 0.3, X1)], engine=E)   # one solid
 zt_main, zt_post = prof_main.bounds[3], prof_post.bounds[3]
-front = opening(sbox(X0, -RF - 1, X1, zt_main).union(sbox(IW / 2 + 0.3, -RF - 1, X1, zt_post)), RF).intersection(sbox(X0 - 1, -0.5, X1 + 1, 300))   # seen from the front: top corners round, the edges on the bed stay square
-plan = opening(sbox(X0 - 0.3, -0.3, X1 + 0.3, D + 0.3), RP)   # seen from above (0.3 proud: no faces coincide)
+front = opening(sbox(X0, -RFL - 1, X1, zt_main), RFL).union(opening(sbox(IW / 2 + 0.3, -RF - 1, X1, zt_post), RF)).intersection(sbox(X0 - 1, -0.5, X1 + 1, 300))   # seen from the front: top corners round, the edges on the bed stay square
+def rounded_rect(x0, y0, x1, y1, radii):                 # corners: front-left, back-left, back-right, front-right
+    p = sbox(x0, y0, x1, y1)
+    for (cx, cy, sx, sy), r in zip(((x0, y0, 1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1), (x1, y0, -1, 1)), radii):
+        sq = sbox(min(cx, cx + sx * r), min(cy, cy + sy * r), max(cx, cx + sx * r), max(cy, cy + sy * r))
+        p = p.difference(sq).union(Point(cx + sx * r, cy + sy * r).buffer(r, 64).intersection(sq))
+    return Polygon(p.buffer(0.01).buffer(-0.01).exterior).simplify(0.02)   # one clean outline
+plan = rounded_rect(X0 - 0.3, -0.3, X1 + 0.3, D + 0.3, (RP, RP, RP, RPP))   # seen from above (0.3 proud: no faces coincide); small at the post's front
 plan_m = trimesh.creation.extrude_polygon(plan, 300); plan_m.apply_translation((0, 0, -10))
 def solid(m):                                         # drop the zero-volume stray triangles a boolean can leave behind,
     keep = [q for q in m.split(only_watertight=False) if q.is_watertight and abs(q.volume) > 1.0]   # keeping any hollow's
@@ -56,7 +62,7 @@ def solid(m):                                         # drop the zero-volume str
 stand = solid(body.intersection(along_y(front, -10, D + 10), engine=E).intersection(plan_m, engine=E))
 inner = prof_main.buffer(-SHELL)
 inner = max(getattr(inner, 'geoms', [inner]), key=lambda q: q.area)   # the lip is too thin to be hollow
-HX0, HX1 = X0 + SHELL + RP, W / 2 - SHELL            # the hollow, and below it the opening the removable bottom closes
+HX0, HX1 = X0 + SHELL + RP, W / 2 - SHELL            # the hollow (clear of the rounded far-end corners), and the opening below it
 stand = stand.difference(along_x(inner, HX0, HX1), engine=E)
 BY0, BY1 = SHELL + 1.0, D - SHELL - 1.0                # the bottom panel: SHELL thick, flush with the underside, 0.2 all round
 opening_cut = trimesh.creation.box((HX1 - HX0, BY1 - BY0, SHELL + 1)); opening_cut.apply_translation(((HX0 + HX1) / 2, (BY0 + BY1) / 2, SHELL / 2 - 0.5))
@@ -88,7 +94,7 @@ for x0, x1 in CRX:
     for k in range(2):
         cy = CRY0 + RIB + ROLLD / 2 + k * (ROLLD + RIB)
         cuts_.append(trimesh.creation.box((x1 - x0 - 2 * RIB, ROLLD, RIBH + 1)).apply_translation(((x0 + x1) / 2, cy, SHELL + RIBH / 2 + 0.5)))
-        for rx in (-71.0, 9.0):                        # two rolls end to end in each channel
+        for rx in (-63.0, 17.0):                       # two rolls end to end in each channel
             r = trimesh.creation.cylinder(radius=21.2 / 2, height=78.0, sections=32)
             r.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])); r.apply_translation((rx, cy, SHELL + 21.2 / 2 + 0.1))
             rolls.append(r)
