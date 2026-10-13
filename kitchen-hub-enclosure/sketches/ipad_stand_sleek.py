@@ -30,11 +30,13 @@ def along_y(poly, y0, y1):                            # extrude an (x, z) outlin
     m.apply_transform(np.array([[1, 0, 0, 0], [0, 0, -1, y1], [0, 1, 0, 0], [0, 0, 0, 1]], float))   # keeps it right-handed
     return m
 opening = lambda p, r: p.buffer(-r, join_style='round').buffer(r, join_style='round')   # rounds the outside corners
-# right-end post: rises beside the iPad's right edge to just above the port. The L plug sits in a pocket in it that is
+# right-end post: rises beside the iPad's right edge to just above the port; the iPad's edge tucks TUCK into a slot in
+# it, so its front overlaps the bezel like the frame's lip did and no gap shows. The L plug sits in a pocket in it that is
 # open only toward the iPad: set the iPad in the ledge a little to the left, plug in, and slide it right so the plug
 # goes into the pocket. The cable runs down inside the post into the stand, so the plug can't wobble and nothing shows.
 PLUGZ = IH / 2                                        # the port is halfway up the right edge
-PW_, PTOP, RR, RS = 18.0, PLUGZ + 14.0, 1.2, 5.0      # post width past the iPad's edge, its top; side-profile rounds: at the lip, elsewhere
+PW_, PTOP, RR, RS = 19.0, PLUGZ + 14.0, 1.2, 5.0      # post width past the iPad's edge, its top; side-profile rounds: at the lip, elsewhere
+TUCK, PDEEP = 3.0, 16.5                              # the iPad's edge tucks this far into the post; plug pocket depth past the edge
 RF, RFL, RP, RPP = 8.0, 15.0, 12.0, 5.0              # rounds: post top and the far end's top (seen from the front); corners from above, at the post
 X0, X1 = -W / 2, IW / 2 + PW_
 lipzone = quad(-LIP - 2, 1.0, -12, LIPH + 2)          # the thin front lip keeps the small round; everything else the big one
@@ -45,9 +47,9 @@ def round_profile(p):                                 # bottom edges stay square
     return Polygon(max(getattr(big, "geoms", [big]), key=lambda q: q.area).exterior).simplify(0.02).buffer(0)   # no near-duplicate points
 prof_main = round_profile(profile)
 prof_post = round_profile(unary_union([quad(-2.3, IT + TAPE + REST, -8, PTOP), profile]).buffer(0))
-body = trimesh.boolean.union([along_x(prof_main, X0, IW / 2 + 1.0), along_x(prof_post, IW / 2 + 0.3, X1)], engine=E)   # one solid
+body = trimesh.boolean.union([along_x(prof_main, X0, IW / 2 + 1.0), along_x(prof_post, IW / 2 - TUCK, X1)], engine=E)   # one solid
 zt_main, zt_post = prof_main.bounds[3], prof_post.bounds[3]
-front = opening(sbox(X0, -RFL - 1, X1, zt_main), RFL).union(opening(sbox(IW / 2 + 0.3, -RF - 1, X1, zt_post), RF)).intersection(sbox(X0 - 1, -0.5, X1 + 1, 300))   # seen from the front: top corners round, the edges on the bed stay square
+front = opening(sbox(X0, -RFL - 1, X1, zt_main), RFL).union(opening(sbox(IW / 2 - TUCK, -RF - 1, X1, zt_post), RF)).intersection(sbox(X0 - 1, -0.5, X1 + 1, 300))   # seen from the front: top corners round, the edges on the bed stay square
 def rounded_rect(x0, y0, x1, y1, radii):                 # corners: front-left, back-left, back-right, front-right
     p = sbox(x0, y0, x1, y1)
     for (cx, cy, sx, sy), r in zip(((x0, y0, 1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1), (x1, y0, -1, 1)), radii):
@@ -103,13 +105,15 @@ ptab = trimesh.creation.box((2 * PCR - 0.4, D - 0.2 - (BY1 - 0.4), SHELL + 0.5))
 panel = trimesh.boolean.union([panel, ptab] + cradles, engine=E)
 steel = trimesh.util.concatenate(rolls)
 panel = trimesh.boolean.difference([panel] + csk, engine=E)                                        # M3 countersunk from below
-pocket = along_x(quad(0.0, IT + 0.6, -12, PTOP - 3), IW / 2 - 1, IW / 2 + 15.5)        # closed on top, 3 mm roof
+pocket = along_x(quad(0.0, IT + 0.6, -12, PTOP - 3), IW / 2 - TUCK - 1, IW / 2 + PDEEP)   # plug, L and cable; closed on top, 3 mm roof
+edge = along_x(quad(-0.3, IT + 0.6, -0.3, IH + 20), IW / 2 - TUCK - 1, IW / 2 + 0.5)     # the iPad's edge slot, out through the post's top
+pocket = solid(trimesh.boolean.union([pocket, edge], engine=E))
 from shapely.geometry import LineString
 CU, CV = IT / 2, -7.0                                 # where the cable turns from the pocket into the stand
 tun2d = LineString([P(CU, CV), P(CU + 14, CV)]).buffer(3.2, 16)
 assert prof_main.buffer(-1.2).contains(tun2d), 'cable tunnel breaks the stand surface'
 tunnel = along_x(tun2d, W / 2 - 30, IW / 2 + 14.0)    # from the pocket's foot, inward under the end wall into the hollow
-stand = stand.difference(trimesh.boolean.union([pocket, tunnel], engine=E), engine=E)
+stand = stand.difference(solid(trimesh.boolean.union([pocket, tunnel], engine=E)), engine=E)
 stand = solid(stand)
 assert stand.is_watertight and len(stand.split(only_watertight=False)) == 1, 'stand is not one solid'   # open at the bottom: one surface
 def ipad_pt(x, u, v): y, z = P(u, v); return np.array([x, y, z])
