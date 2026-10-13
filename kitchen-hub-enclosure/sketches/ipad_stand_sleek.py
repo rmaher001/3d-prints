@@ -29,7 +29,7 @@ def along_y(poly, y0, y1):                            # extrude an (x, z) outlin
     m = trimesh.creation.extrude_polygon(poly, y1 - y0)
     m.apply_transform(np.array([[1, 0, 0, 0], [0, 0, -1, y1], [0, 1, 0, 0], [0, 0, 0, 1]], float))   # keeps it right-handed
     return m
-opening = lambda p, r: p.buffer(-r, join_style='round').buffer(r, join_style='round')   # rounds the outside corners
+opening = lambda p, r: p.buffer(-r, join_style='round', quad_segs=32).buffer(r, join_style='round', quad_segs=32)   # rounds the outside corners, finely
 # right-end post: rises beside the iPad's right edge to just above the port; the iPad's edge tucks TUCK into a slot in
 # it, so its front overlaps the bezel like the frame's lip did and no gap shows. The L plug sits in a pocket in it that is
 # open only toward the iPad: set the iPad in the ledge a little to the left, plug in, and slide it right so the plug
@@ -37,7 +37,8 @@ opening = lambda p, r: p.buffer(-r, join_style='round').buffer(r, join_style='ro
 PLUGZ = IH / 2                                        # the port is halfway up the right edge
 PW_, PTOP, RR, RS = 19.0, PLUGZ + 14.0, 1.2, 5.0      # post width past the iPad's edge, its top; side-profile rounds: at the lip, elsewhere
 TUCK, PDEEP = 3.0, 16.5                              # the iPad's edge tucks 3 into the post (tested: the lip may touch the home button ring, that is fine); pocket depth
-RF, RFL, RP, RPP = 8.0, 15.0, 12.0, 5.0              # rounds: post top and the far end's top (seen from the front); corners from above, at the post
+RF, RP, RPP = 8.0, 12.0, 5.0                         # rounds: post top (seen from the front); corners from above at the right end, at the post
+REND, NS = 8.0, 32                                    # the far (left) end: one even round all the way round it, built in NS steps
 X0, X1 = -W / 2, IW / 2 + PW_
 lipzone = quad(-LIP - 2, 1.0, -12, LIPH + 2)          # the thin front lip keeps the small round; everything else the big one
 def round_profile(p):                                 # bottom edges stay square: a round that starts on the bed prints badly
@@ -47,16 +48,24 @@ def round_profile(p):                                 # bottom edges stay square
     return Polygon(max(getattr(big, "geoms", [big]), key=lambda q: q.area).exterior).simplify(0.02).buffer(0)   # no near-duplicate points
 prof_main = round_profile(profile)
 prof_post = round_profile(unary_union([quad(-2.3, IT + TAPE + REST, -8, PTOP), profile]).buffer(0))
-body = trimesh.boolean.union([along_x(prof_main, X0, IW / 2 + 1.0), along_x(prof_post, IW / 2 - TUCK, X1)], engine=E)   # one solid
+def inset_profile(d):                                 # the side profile shrunk by d all round except along the bed
+    q = prof_main.union(sbox(0, -d - 2, D, 0.5)).buffer(-d, quad_segs=32).intersection(sbox(-50, 0, D + 50, 400))
+    return max(getattr(q, 'geoms', [q]), key=lambda r: r.area)
+end_steps = []
+for k in range(NS):                                   # the left end: a quarter-round of radius REND swept round the profile
+    sa = (k + 0.5) * REND / NS                        # distance in from the end face
+    d = REND - np.sqrt(REND ** 2 - (REND - sa) ** 2)
+    end_steps.append(along_x(inset_profile(d), X0 + k * REND / NS, X0 + (k + 1) * REND / NS + 0.02))
+body = trimesh.boolean.union([along_x(prof_main, X0 + REND, IW / 2 + 1.0), along_x(prof_post, IW / 2 - TUCK, X1)] + end_steps, engine=E)   # one solid
 zt_main, zt_post = prof_main.bounds[3], prof_post.bounds[3]
-front = opening(sbox(X0, -RFL - 1, X1, zt_main), RFL).union(opening(sbox(IW / 2 - TUCK, -RF - 1, X1, zt_post), RF)).intersection(sbox(X0 - 1, -0.5, X1 + 1, 300))   # seen from the front: top corners round, the edges on the bed stay square
+front = sbox(X0 - 1, -0.5, X1 + 1, zt_main + 1).union(opening(sbox(IW / 2 - TUCK, -RF - 1, X1, zt_post), RF)).intersection(sbox(X0 - 1, -0.5, X1 + 1, 300))   # seen from the front: the post's top corners round (the left end has its own round), bed edges square
 def rounded_rect(x0, y0, x1, y1, radii):                 # corners: front-left, back-left, back-right, front-right
     p = sbox(x0, y0, x1, y1)
     for (cx, cy, sx, sy), r in zip(((x0, y0, 1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1), (x1, y0, -1, 1)), radii):
         sq = sbox(min(cx, cx + sx * r), min(cy, cy + sy * r), max(cx, cx + sx * r), max(cy, cy + sy * r))
         p = p.difference(sq).union(Point(cx + sx * r, cy + sy * r).buffer(r, 64).intersection(sq))
     return Polygon(p.buffer(0.01).buffer(-0.01).exterior).simplify(0.02)   # one clean outline
-plan = rounded_rect(X0 - 0.3, -0.3, X1 + 0.3, D + 0.3, (RP, RP, RP, RPP))   # seen from above (0.3 proud: no faces coincide); small at the post's front
+plan = rounded_rect(X0 - 0.3, -0.3, X1 + 0.3, D + 0.3, (0, 0, RP, RPP))   # seen from above (0.3 proud: no faces coincide); the left end has its own round
 plan_m = trimesh.creation.extrude_polygon(plan, 300); plan_m.apply_translation((0, 0, -10))
 def solid(m):                                         # drop the zero-volume stray triangles a boolean can leave behind,
     keep = [q for q in m.split(only_watertight=False) if q.is_watertight and abs(q.volume) > 1.0]   # keeping any hollow's
@@ -141,6 +150,11 @@ print('stand %.0f W x %.0f D x %.0f H mm, %.0f cm3 | iPad top %.0f mm above the 
 c = trimesh.util.concatenate([stand, ipad]).bounds.mean(0)
 out = {}
 for k, m in {'base': stand, 'panel': panel, 'steel': steel, 'ipad': ipad, 'display': display, 'plug': plug, 'cable': cable, 'switch': switch, 'power': power}.items():
+    if k in ('base', 'panel'):                        # smooth shading on curves, sharp at real edges, so rounds don't look stepped
+        m = m.smooth_shaded
     v = m.vertices - c; v3 = np.c_[v[:, 0], v[:, 2], -v[:, 1]].astype(np.float32)
     out[k] = base64.b64encode(v3[m.faces].reshape(-1, 3).astype(np.float32).tobytes()).decode()
+    if k in ('base', 'panel'):
+        n = m.vertex_normals; n3 = np.c_[n[:, 0], n[:, 2], -n[:, 1]].astype(np.float32)
+        out[k + '_n'] = base64.b64encode(n3[m.faces].reshape(-1, 3).astype(np.float32).tobytes()).decode()
 json.dump(out, open('stand-sleek-preview.json', 'w'))
