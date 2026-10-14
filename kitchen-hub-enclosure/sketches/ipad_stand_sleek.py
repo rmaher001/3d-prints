@@ -78,9 +78,9 @@ inner = max(getattr(inner, 'geoms', [inner]), key=lambda q: q.area)            #
 HX0, HX1 = X0 + SHELL + RP, W / 2 - SHELL            # the hollow (clear of the rounded far-end corners), and the opening below it
 stand = stand.difference(along_x(inner, HX0, HX1), engine=E)
 BY0, BY1 = SHELL + 1.0, D - SHELL - 1.0                # the bottom panel: SHELL thick, flush with the underside
-PCX, PCY = 0.9, 0.2                                    # the panel's gap each side, end to end and front to back. v9 had 0.2 all round and its
+PCX, PCY = 0.75, 0.2                                   # the panel's gap each side, end to end and front to back. v9 had 0.2 all round and its
                                                        # panel was too long: the opening printed 222.3 long (drawn 223.2), the panel 223.0 (drawn 222.8).
-                                                       # A test ring with 1.1 front to back came out too narrow, so that stays 0.2
+                                                       # A test ring with 0.9 / 1.1 had room to spare in length and came out too narrow, so 0.75 / 0.2
 opening_cut = trimesh.creation.box((HX1 - HX0, BY1 - BY0, SHELL + 1)); opening_cut.apply_translation(((HX0 + HX1) / 2, (BY0 + BY1) / 2, SHELL / 2 - 0.5))
 BOSS = [(-W / 2 + 22, 11.0), (80.0, 11.0), (-W / 2 + 22, D - 13.0), (W / 2 - 18, D - 13.0)]   # screw posts for the bottom panel, countersinks 4 mm in from its edge
 cylz = lambda x, y, r, z0, z1: trimesh.creation.cylinder(radius=r, height=z1 - z0, sections=32).apply_translation((x, y, (z0 + z1) / 2))
