@@ -77,7 +77,9 @@ inner = inner.difference(Polygon([(-50, -50), (Y45 := 20.0, Y45), (Y45, 400), (-
 inner = max(getattr(inner, 'geoms', [inner]), key=lambda q: q.area)            # from the front wall: that ceiling prints without supports
 HX0, HX1 = X0 + SHELL + RP, W / 2 - SHELL            # the hollow (clear of the rounded far-end corners), and the opening below it
 stand = stand.difference(along_x(inner, HX0, HX1), engine=E)
-BY0, BY1 = SHELL + 1.0, D - SHELL - 1.0                # the bottom panel: SHELL thick, flush with the underside, 0.2 all round
+BY0, BY1 = SHELL + 1.0, D - SHELL - 1.0                # the bottom panel: SHELL thick, flush with the underside
+PCX, PCY = 0.9, 1.1                                    # the panel's gap each side, end to end and front to back. v9 had 0.2 all round and the
+                                                       # panel didn't go in: the opening printed 222.3 x ~87 (drawn 223.2 x 88.2), the panel 223.0 x 88.2 (drawn 222.8 x 87.8)
 opening_cut = trimesh.creation.box((HX1 - HX0, BY1 - BY0, SHELL + 1)); opening_cut.apply_translation(((HX0 + HX1) / 2, (BY0 + BY1) / 2, SHELL / 2 - 0.5))
 BOSS = [(-W / 2 + 22, 11.0), (80.0, 11.0), (-W / 2 + 22, D - 13.0), (W / 2 - 18, D - 13.0)]   # screw posts for the bottom panel, countersinks 4 mm in from its edge
 cylz = lambda x, y, r, z0, z1: trimesh.creation.cylinder(radius=r, height=z1 - z0, sections=32).apply_translation((x, y, (z0 + z1) / 2))
@@ -91,14 +93,14 @@ PCR, PZ = 3.25, SHELL + 0.5 + 2.75                     # notch half width (6.5 f
 notch2d = sbox(-PCR, -1, PCR, PZ).union(Point(0, PZ).buffer(PCR, 32))
 pnotch = along_y(notch2d, D - SHELL - 2, D + 1)
 stand = stand.difference(pnotch, engine=E)
-panel = trimesh.creation.box((HX1 - HX0 - 0.4, BY1 - BY0 - 0.4, SHELL)); panel.apply_translation(((HX0 + HX1) / 2, (BY0 + BY1) / 2, SHELL / 2))
+panel = trimesh.creation.box((HX1 - HX0 - 2 * PCX, BY1 - BY0 - 2 * PCY, SHELL)); panel.apply_translation(((HX0 + HX1) / 2, (BY0 + BY1) / 2, SHELL / 2))
 a_ = np.linspace(0, 2 * np.pi, 32, endpoint=False)
 csk = [trimesh.convex.convex_hull(np.vstack([np.c_[x + r * np.cos(a_), y + r * np.sin(a_), np.full(32, z)] for r, z in ((3.2, -1), (3.2, 0), (1.7, 1.5), (1.7, SHELL + 1))])) for x, y in BOSS]
 # ballast: four rolls of nickels (40 x 5 g each, 800 g), wrapped 21.2 x 78 mm, lying end to end in two channels that run
 # the full width of the panel, so nothing rolls or rattles; the ZigUSB switch sits on top of them
 ROLLD, ROLLL, RIB, RIBH = 22.0, 80.0, 1.6, 8.0        # roll with its wrapper and play, cradle wall, cradle height
 CRY0 = 27.5                                            # cradles from here back (tall enough behind the ledge, clear of the back screw posts)
-CRX = [(HX0 + 0.5, HX1 - 0.5)]                        # one cradle, wall to wall
+CRX = [(HX0 + PCX + 0.3, HX1 - PCX - 0.3)]            # one cradle, wall to wall
 cradles, rolls = [], []
 for x0, x1 in CRX:
     y1 = CRY0 + 2 * ROLLD + 3 * RIB
@@ -112,9 +114,9 @@ for x0, x1 in CRX:
             r.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])); r.apply_translation((rx, cy, SHELL + 21.2 / 2 + 0.1))
             rolls.append(r)
     cradles.append(trimesh.boolean.difference([outer] + cuts_, engine=E))
-ptab = trimesh.creation.box((2 * PCR - 0.4, D - 0.2 - (BY1 - 0.4), SHELL + 0.5)); ptab.apply_translation((0, (BY1 - 0.4 + D - 0.2) / 2, (SHELL + 0.5) / 2))
+ptab = trimesh.creation.box((2 * (PCR - PCY), D - 0.2 - (BY1 - PCY - 0.2), SHELL + 0.5)); ptab.apply_translation((0, (BY1 - PCY - 0.2 + D - 0.2) / 2, (SHELL + 0.5) / 2))
 LX0, LX1, LY1, LZ = IW / 2 - 30.0, IW / 2 + PDEEP - 2.0, 13.0, 8.0   # from where the cable drops before the 2 cm slide, with room to turn up   # the cable channel under the post (see below)
-tongue = trimesh.creation.box((LX1 - 0.2 - (HX1 - 0.4), LY1 - 0.2 - (BY0 + 0.2), SHELL)); tongue.apply_translation(((HX1 - 0.4 + LX1 - 0.2) / 2, (BY0 + 0.2 + LY1 - 0.2) / 2, SHELL / 2))
+tongue = trimesh.creation.box((LX1 - PCX - (HX1 - PCX - 0.2), LY1 - PCY - (BY0 + PCY), SHELL)); tongue.apply_translation(((HX1 - PCX - 0.2 + LX1 - PCX) / 2, (BY0 + PCY + LY1 - PCY) / 2, SHELL / 2))
 panel = trimesh.boolean.union([panel, ptab, tongue] + cradles, engine=E)
 steel = trimesh.util.concatenate(rolls)
 panel = trimesh.boolean.difference([panel] + csk, engine=E)                                        # M3 countersunk from below
