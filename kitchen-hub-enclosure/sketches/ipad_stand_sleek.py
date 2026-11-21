@@ -98,24 +98,36 @@ stand = stand.difference(pnotch, engine=E)
 panel = trimesh.creation.box((HX1 - HX0 - 2 * PCX, BY1 - BY0 - 2 * PCY, SHELL)); panel.apply_translation(((HX0 + HX1) / 2, (BY0 + BY1) / 2, SHELL / 2))
 a_ = np.linspace(0, 2 * np.pi, 32, endpoint=False)
 csk = [trimesh.convex.convex_hull(np.vstack([np.c_[x + r * np.cos(a_), y + r * np.sin(a_), np.full(32, z)] for r, z in ((3.2, -1), (3.2, 0), (1.7, 1.5), (1.7, SHELL + 1))])) for x, y in BOSS]
-# ballast: four rolls of nickels (40 x 5 g each, 800 g), wrapped 21.2 x 78 mm, lying end to end in two channels that run
-# the full width of the panel, so nothing rolls or rattles; the ZigUSB switch sits on top of them
-ROLLD, ROLLL, RIB, RIBH = 22.0, 80.0, 1.6, 8.0        # roll with its wrapper and play, cradle wall, cradle height
-CRY0 = 27.5                                            # cradles from here back (tall enough behind the ledge, clear of the back screw posts)
-CRX = [(HX0 + PCX + 0.3, HX1 - PCX - 0.3)]            # one cradle, wall to wall
+# ballast: four rolls of nickels (40 x 5 g each, 800 g), measured 22 x 82 mm in their wrappers. Two channels run the
+# full width of the panel, open at both ends, with a solid block in the middle: a roll slides in from each end until it
+# meets the block, so the weight sits in the four corners. Lips along the wall tops leave a gap narrower than a roll, so
+# the rolls stay in with the panel upside down (it goes in from below); their undersides slope at 45 deg, so the panel
+# still prints flat with no supports. Once the panel is in, the stand's end walls close the channels. Loose enough to
+# slide in and out by hand: 0.7 each side, 1 above, 2 in length (Richard, 2026-11-20: "it needs to slide in and out easily")
+RD, RL = 22.0, 82.0                                    # a wrapped roll, measured
+ROLLD, SLOT, RIB = RD + 1.4, RL + 2.0, 1.6             # channel width, each roll's slot from the panel's end to the block, wall
+LIPW, LIPT, LIPC = 2.2, 1.6, 1.0                       # lip overhang (gap 19.0), its flat top, clearance over the roll
+LIPZ = SHELL + RD / 2 + np.sqrt((RD / 2) ** 2 - (ROLLD / 2 - LIPW) ** 2) + LIPC   # lip underside at its tip
+RIBH = LIPZ + LIPT - SHELL                             # wall height above the panel
+CRY0 = 25.5                                            # first wall; the last ends at 77.1, clear of the back screw posts (78)
+CRX0, CRX1 = HX0 + PCX, HX1 - PCX                      # the panel's ends
+BLK0, BLK1, BLKH = CRX0 + SLOT, CRX1 - SLOT, 12.0      # the middle block, the rolls' stop
 cradles, rolls = [], []
-for x0, x1 in CRX:
-    y1 = CRY0 + 2 * ROLLD + 3 * RIB
-    outer = trimesh.creation.box((x1 - x0, y1 - CRY0, RIBH)).apply_translation(((x0 + x1) / 2, (CRY0 + y1) / 2, SHELL + RIBH / 2 - 0.01))
-    cuts_ = []
-    for k in range(2):
-        cy = CRY0 + RIB + ROLLD / 2 + k * (ROLLD + RIB)
-        cuts_.append(trimesh.creation.box((x1 - x0 - 2 * RIB, ROLLD, RIBH + 1)).apply_translation(((x0 + x1) / 2, cy, SHELL + RIBH / 2 + 0.5)))
-        for rx in (-63.0, 17.0):                       # two rolls end to end in each channel
-            r = trimesh.creation.cylinder(radius=21.2 / 2, height=78.0, sections=32)
-            r.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])); r.apply_translation((rx, cy, SHELL + 21.2 / 2 + 0.1))
-            rolls.append(r)
-    cradles.append(trimesh.boolean.difference([outer] + cuts_, engine=E))
+walls = [CRY0 + k * (ROLLD + RIB) for k in range(3)]
+for k, ya in enumerate(walls):                         # each wall with its lips, as one (y, z) outline run across x
+    yb = ya + RIB
+    pts = [(ya, SHELL - 0.01), (yb, SHELL - 0.01)]
+    pts += [(yb, LIPZ - LIPW), (yb + LIPW, LIPZ), (yb + LIPW, LIPZ + LIPT)] if k < 2 else [(yb, LIPZ + LIPT)]
+    pts += [(ya - LIPW, LIPZ + LIPT), (ya - LIPW, LIPZ), (ya, LIPZ - LIPW)] if k > 0 else [(ya, LIPZ + LIPT)]
+    cradles.append(along_x(Polygon(pts), CRX0, CRX1))
+cradles.append(trimesh.creation.box((BLK1 - BLK0, walls[2] - walls[0] - RIB, BLKH)).apply_translation(
+    ((BLK0 + BLK1) / 2, (walls[0] + RIB + walls[2]) / 2, SHELL + BLKH / 2 - 0.01)))
+for k in range(2):
+    cy = walls[k] + RIB + ROLLD / 2
+    for rx in (CRX0 + RL / 2 + 1.0, CRX1 - RL / 2 - 1.0):   # one roll in from each end
+        r = trimesh.creation.cylinder(radius=RD / 2, height=RL, sections=32)
+        r.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])); r.apply_translation((rx, cy, SHELL + RD / 2 + 0.1))
+        rolls.append(r)
 ptab = trimesh.creation.box((2 * (PCR - PCY), D - 0.2 - (BY1 - PCY - 0.2), SHELL + 0.5)); ptab.apply_translation((0, (BY1 - PCY - 0.2 + D - 0.2) / 2, (SHELL + 0.5) / 2))
 LX0, LX1, LY1, LZ = IW / 2 - 30.0, IW / 2 + PDEEP - 2.0, 13.0, 8.0   # from where the cable drops before the 2 cm slide, with room to turn up   # the cable channel under the post (see below)
 tongue = trimesh.creation.box((LX1 - PCX - (HX1 - PCX - 0.2), LY1 - PCY - (BY0 + PCY), SHELL)); tongue.apply_translation(((HX1 - PCX - 0.2 + LX1 - PCX) / 2, (BY0 + PCY + LY1 - PCY) / 2, SHELL / 2))
@@ -146,7 +158,7 @@ plug.apply_transform(R)
 s = trimesh.creation.icosphere(subdivisions=1, radius=2.5)
 pts = [ipad_pt(xc, IT / 2, PLUGZ - 22), ipad_pt(xc, IT / 2, -8), np.array((xc - 2, 8.0, SHELL + 2.7)), np.array((100, 8.0, SHELL + 2.7)), np.array((100, 30, 24)), np.array((95, 50, 30))]
 cable = trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s.vertices + a, s.vertices + b])) for a, b in zip(pts, pts[1:])])
-switch = trimesh.creation.box((60, 20, 12)); switch.apply_translation((80, 50, SHELL + 21.3 + 0.5 + 6))   # on the rolls; placeholder size until measured
+switch = trimesh.creation.box((60, 20, 12)); switch.apply_translation((80, 50, SHELL + RD + 0.5 + 6))   # on the rolls; placeholder size until measured
 pw = [np.array((55, 50, 30)), np.array((40, 60, 34)), np.array((20, 82, 22)), np.array((0, D - 8, PZ + 4)), np.array((0, D - 2, PZ)), np.array((0, D + 25, PZ))]
 power = trimesh.util.concatenate([trimesh.convex.convex_hull(np.vstack([s.vertices + a, s.vertices + b])) for a, b in zip(pw, pw[1:])])
 print('stand %.0f W x %.0f D x %.0f H mm, %.0f cm3 | iPad top %.0f mm above the table | iPad overlaps stand mm3 %.2f' % (
