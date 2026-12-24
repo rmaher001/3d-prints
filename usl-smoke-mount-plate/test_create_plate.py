@@ -2,8 +2,8 @@
 
 The plate replaces a wired Nest Protect 2nd Gen on a single-gang box. It has to
 cover the Nest's footprint, close the box, take the USL-Smoke's own mount plate on
-heat-set inserts, screw to the ceiling beside the box with the heads hidden under
-the alarm, and print front face down with no supports.
+heat-set inserts, screw to the ceiling in solid drywall well clear of the box with
+the heads hidden under flush caps, and print front face down with no supports.
 
 Model coordinates are the print orientation: the room-facing front is on the bed
 (z = 0), the ceiling-facing back is on top (z = THICK).
@@ -146,34 +146,62 @@ def test_insert_holes_are_blind_with_plastic_behind_them(x, y):
 SCREWS = cp.screw_points()
 
 
-def test_four_ceiling_screws_beside_the_box_long_sides():
+def _dist_to_box(x, y, half_w, half_l):
+    return math.hypot(max(abs(x) - half_w, 0), max(abs(y) - half_l, 0))
+
+
+def test_four_ceiling_screws_one_in_each_corner():
     assert len(SCREWS) == 4
+    assert {(x > 0, y > 0) for x, y in SCREWS} == {(True, True), (True, False), (False, True), (False, False)}
     for x, y in SCREWS:
-        assert abs(x) - cp.CSK_D / 2 > SINGLE_GANG_OUTER[0] / 2 + 2, "screw head over the box"
+        assert abs(x) == abs(y)
 
 
-def test_ceiling_screw_heads_hide_under_the_alarm():
+def test_ceiling_screws_land_in_solid_drywall_well_clear_of_the_box_cutout():
+    # under the alarm there is only the box and the ragged drywall round its
+    # cut-out, nothing to screw into (Richard): each hole's edge sits at least
+    # 20 mm from the box, whichever way the box is turned
+    bw, bl = SINGLE_GANG_OUTER[0] / 2, SINGLE_GANG_OUTER[1] / 2
     for x, y in SCREWS:
-        assert math.hypot(x, y) + cp.CSK_D / 2 < USL_DIA / 2 - 2
+        for hw, hl in ((bw, bl), (bl, bw)):
+            assert _dist_to_box(x, y, hw, hl) - cp.SCREW_D / 2 >= 20
+
+
+def test_screws_sit_outside_the_alarm_so_the_caps_carry_the_hiding():
+    for x, y in SCREWS:
+        assert math.hypot(x, y) - cp.CAP_D / 2 > USL_DIA / 2
 
 
 @pytest.mark.parametrize("x,y", SCREWS)
-def test_ceiling_screw_holes_go_through_and_are_countersunk_on_the_front(x, y):
+def test_cap_recess_keeps_3mm_of_plate_to_the_outline(x, y):
+    # walk out along the diagonal past the recess: still plate at mid-thickness
+    # (z = 0.1 is the thinnest place: the front chamfer and the recess are both there)
+    d = cp.CAP_D / 2 + 3
+    for z in (0.1, cp.THICK / 2):
+        assert solid(PLATE, x + math.copysign(d / math.sqrt(2), x), y + math.copysign(d / math.sqrt(2), y), z)
+
+
+@pytest.mark.parametrize("x,y", SCREWS)
+def test_ceiling_screw_holes_go_through_under_a_cap_recess_on_the_front(x, y):
     for z in (0.1, cp.THICK / 2, cp.THICK - 0.1):
         assert not solid(PLATE, x, y, z)
-    # countersink: full head diameter at the front face, clearance hole at the back
-    assert not solid(PLATE, x + cp.CSK_D / 2 - 0.3, y, 0.1)
+    # recess: a plain cylinder CAP_D wide, CAP_DEPTH + CAP_RELIEF deep, from the front face
+    for z in (0.1, cp.CAP_DEPTH + cp.CAP_RELIEF - 0.1):
+        assert not solid(PLATE, x + cp.CAP_D / 2 - 0.25, y, z)
+        assert solid(PLATE, x + cp.CAP_D / 2 + 0.25, y, z)
+    assert solid(PLATE, x + cp.CSK_D / 2 + 0.25, y, cp.CAP_DEPTH + cp.CAP_RELIEF + 0.1)
     assert solid(PLATE, x + cp.SCREW_D / 2 + 0.3, y, cp.THICK - 0.3)
 
 
 @pytest.mark.parametrize("x,y", SCREWS)
 def test_countersink_is_a_90_degree_cone_then_a_plain_clearance_hole(x, y):
     csk_h = (cp.CSK_D - cp.SCREW_D) / 2
-    for z in (0.3, csk_h / 2, csk_h - 0.3):
-        r = cp.CSK_D / 2 - z            # 45 degree wall
+    for dz in (0.3, csk_h / 2, csk_h - 0.3):
+        r = cp.CSK_D / 2 - dz           # 45 degree wall
+        z = cp.CAP_DEPTH + cp.CAP_RELIEF + dz
         assert not solid(PLATE, x + r - 0.25, y, z), z
         assert solid(PLATE, x + r + 0.25, y, z), z
-    for z in (csk_h + 0.3, cp.THICK / 2, cp.THICK - 0.3):
+    for z in (cp.CAP_DEPTH + cp.CAP_RELIEF + csk_h + 0.3, cp.THICK - 1.5, cp.THICK - 0.3):
         for ax, ay in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             assert not solid(PLATE, x + ax * (cp.SCREW_D / 2 - 0.25), y + ay * (cp.SCREW_D / 2 - 0.25), z)
             assert solid(PLATE, x + ax * (cp.SCREW_D / 2 + 0.3), y + ay * (cp.SCREW_D / 2 + 0.3), z)
@@ -183,6 +211,62 @@ def test_screws_and_inserts_keep_apart():
     for sx, sy in SCREWS:
         for ix, iy in INSERTS:
             assert math.hypot(sx - ix, sy - iy) > cp.CSK_D / 2 + cp.INSERT_D / 2 + 3
+
+
+# --- caps over the screw heads ---------------------------------------------------
+
+CAP = cp.build_cap()
+
+
+def test_cap_is_one_watertight_disc_as_deep_as_the_recess_so_it_sits_flush():
+    assert CAP.is_watertight
+    assert len(CAP.split(only_watertight=True)) == 1
+    assert math.isclose(CAP.extents[2], cp.CAP_DEPTH, abs_tol=0.02)
+
+
+def test_cap_body_slides_in_and_its_ribs_grip_the_recess_wall():
+    mid = cp.CAP_DEPTH / 2
+    # between ribs the body is under the recess size: it goes in
+    body_r = cp.CAP_D / 2 - cp.CAP_CLEAR
+    assert 0.05 <= cp.CAP_CLEAR <= 0.25, "slides in, but not loose"
+    assert 0.3 <= cp.CAP_RIB_R <= 0.8, "a rib thin enough to crush"
+    rib_angles = [i * 360 / cp.CAP_RIBS for i in range(cp.CAP_RIBS)]
+    gap = math.radians(rib_angles[0] + 180 / cp.CAP_RIBS)
+    for z in (0.1, mid, cp.CAP_DEPTH - 0.1):    # full depth, so the face is flush
+        assert solid(CAP, (body_r - 0.1) * math.cos(gap), (body_r - 0.1) * math.sin(gap), z)
+        assert solid(CAP, 0, 0, z)
+    assert not solid(CAP, (body_r + 0.05) * math.cos(gap), (body_r + 0.05) * math.sin(gap), mid)
+    # on each rib it reaches past the recess wall: a press fit
+    for a in rib_angles:
+        t = math.radians(a)
+        r = cp.CAP_D / 2 + cp.CAP_RIB_INTERFERENCE - 0.05
+        assert solid(CAP, r * math.cos(t), r * math.sin(t), mid)
+    assert cp.CAP_RIBS >= 3 and 0.1 <= cp.CAP_RIB_INTERFERENCE <= 0.3
+
+
+def test_ribs_taper_at_the_back_end_so_the_cap_starts_by_hand():
+    # the back (top in print) goes into the recess first
+    t = math.radians(0)
+    r = cp.CAP_D / 2 + cp.CAP_RIB_INTERFERENCE - 0.05
+    assert solid(CAP, r * math.cos(t), r * math.sin(t), cp.CAP_DEPTH / 2)
+    assert not solid(CAP, r * math.cos(t), r * math.sin(t), cp.CAP_DEPTH - 0.1)
+    assert not solid(CAP, r * math.cos(t), r * math.sin(t), cp.CAP_DEPTH - 0.3)
+    assert cp.CAP_RIB_LEAD >= 0.5, "a lead-in long enough to start by hand"
+
+
+@pytest.mark.parametrize("x,y", SCREWS)
+def test_screw_head_clears_the_cap(x, y):
+    # the small M3 countersunk wood screw from the USL box (head ~6 mm, shank 3 mm;
+    # Richard: "no big screws needed"); the recess runs on past the cap's back by a
+    # relief, so a head left a little proud does not push the cap out
+    assert 6.0 < cp.CSK_D <= 7.0
+    assert 3.2 <= cp.SCREW_D <= 3.6
+    assert cp.CAP_D <= 9.0, "a small cap for a small screw"
+    assert cp.CAP_RELIEF >= 0.5
+    for z in (cp.CAP_DEPTH + 0.1, cp.CAP_DEPTH + cp.CAP_RELIEF - 0.1):
+        assert not solid(PLATE, x + cp.CAP_D / 2 - 0.25, y, z)
+    assert solid(PLATE, x + cp.CSK_D / 2 + 0.25, y, cp.CAP_DEPTH + cp.CAP_RELIEF + 0.1)
+    assert cp.CAP_DEPTH + cp.CAP_RELIEF + (cp.CSK_D - cp.SCREW_D) / 2 <= cp.THICK - 2
 
 
 # --- test ring -----------------------------------------------------------------
@@ -218,7 +302,7 @@ def test_preview_is_written(tmp_path):
     assert out.stat().st_size > 20000
 
 
-def test_main_writes_both_stls_and_the_preview(tmp_path, monkeypatch):
+def test_main_writes_every_stl_and_the_preview(tmp_path, monkeypatch):
     import trimesh
     monkeypatch.setattr(cp, "HERE", str(tmp_path))
     cp.main()
@@ -226,4 +310,6 @@ def test_main_writes_both_stls_and_the_preview(tmp_path, monkeypatch):
     ring = trimesh.load(tmp_path / "usl-smoke-insert-test-ring.stl")
     assert plate.is_watertight and math.isclose(plate.extents[0], NEST_2ND_GEN, abs_tol=0.02)
     assert ring.is_watertight and math.isclose(ring.extents[0], cp.RING_SIZE, abs_tol=0.02)
+    caps = trimesh.load(tmp_path / "usl-smoke-screw-caps.stl")
+    assert caps.is_watertight and len(caps.split(only_watertight=True)) == 4
     assert (tmp_path / "preview-plate.png").stat().st_size > 20000
