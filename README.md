@@ -16,4 +16,5 @@ Collection of 3D printing projects and modifications.
 | [kitchen-hub-enclosure](./kitchen-hub-enclosure) | Nest Hub Max-style enclosure for a kitchen iPad 6, with speaker and voice board in the base (design stage) |
 | [olimex-esp32-poe-iso-ea-case](./olimex-esp32-poe-iso-ea-case) | Case for Olimex ESP32-POE-ISO-EA Rev M (garage-bluetooth-proxy-poe) |
 | [unvr-brackets](./unvr-brackets) | UNVR anti-tip wall brackets |
+| [usl-smoke-mount-plate](./usl-smoke-mount-plate) | Ceiling plate for a UniFi USL-Smoke over the single-gang box of a removed wired Nest Protect |
 | [usw-cooling-stand](./usw-cooling-stand) | Cooling stand for UniFi USW switches |

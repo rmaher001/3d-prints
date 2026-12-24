@@ -1,0 +1,55 @@
+# USL-Smoke mounting plate
+
+A ceiling plate for a UniFi USL-Smoke (⌀120 × 48.5 mm), replacing a wired
+Nest Protect 2nd Gen that sat on a single-gang PVC box. The USL-Smoke runs on
+batteries, so the box's 120 V wires are capped with wire nuts and stay in the
+box, and this plate closes it. The plate covers the Nest's 134 × 134 mm
+footprint and screws to the ceiling beside the box. The box's own screw ears
+are not used. The USL-Smoke's mount plate screws to four M3 heat-set inserts.
+
+![plate](preview-plate.png)
+
+| Feature | Size (mm) | Why |
+|---|---|---|
+| outline | 134 × 134, R25 corners | Nest Protect 2nd Gen footprint (Google: 13.4 × 13.4 cm); hides its outline |
+| thickness | 7 | 1.5 pocket + 4.7 insert hole + 0.8 plastic behind it |
+| front edge | 1.5 × 45° chamfer | prints cleanly on the bed; a round would droop |
+| back pocket | 64 × 100 × 1.5 | lets the plate sit flat if the box rim sticks out past the drywall |
+| M3 inserts | ⌀4.4 × 4.7 deep, on a 50 mm square | Bambu M3 × 5 × 4 inserts; 50 mm read off the USL drill template |
+| ceiling screws | 4 × ⌀4.0, 90° countersink ⌀8.8, at ±45 / ±20 | #6 drywall screws beside the box's long sides, heads hidden under the alarm |
+
+**Screw length for the USL mount plate:** the M3 screws must be no longer than
+the USL plate's thickness at its screw holes + 4.5 mm. The long M3 machine
+screws in the USL box are for ceiling tiles and are too long. Check on the
+test ring first.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `create_plate.py` | Generator: every dimension is a named constant at the top |
+| `test_create_plate.py` | Fit, cover, insert, screw and printability invariants |
+| `usl-smoke-mount-plate.stl` | The plate, in print orientation (front face down) |
+| `preview-plate.png` | To-scale view from the room side, with the box and alarm outlined |
+| *test ring* | `create_plate.py` also writes `usl-smoke-insert-test-ring.stl`: the insert pattern alone, 64 × 64 × 5.5. Not kept in the repo; regenerate it |
+
+```bash
+../tools/venv/bin/python create_plate.py
+../tools/venv/bin/python -m pytest test_create_plate.py -q
+```
+
+## Printing
+
+1. **Test ring first.** Set 4 inserts, then screw the USL mount plate onto it
+   with the screws you mean to use. The holes must line up, and no screw tip may
+   come through the back of the ring.
+2. **The plate:** white PLA Tough+, front face down on the textured PEI plate,
+   0.20 mm layers, 4 walls, 15% infill, no supports.
+
+## Installing
+
+1. Turn off the breaker, take the Nest off, cap each wire with a wire nut, and
+   fold the wires into the box.
+2. Hold the plate with its screw holes beside the box's long sides, mark the 4
+   holes, set drywall anchors, and screw it up with #6 countersunk screws.
+3. Screw the USL mount plate to the inserts and twist the alarm on.
