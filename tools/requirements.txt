@@ -4,3 +4,5 @@ numpy-stl
 trimesh
 manifold3d
 pytest
+shapely
+matplotlib
