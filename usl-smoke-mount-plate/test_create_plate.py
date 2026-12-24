@@ -241,7 +241,9 @@ def test_cap_body_slides_in_and_its_ribs_grip_the_recess_wall():
         t = math.radians(a)
         r = cp.CAP_D / 2 + cp.CAP_RIB_INTERFERENCE - 0.05
         assert solid(CAP, r * math.cos(t), r * math.sin(t), mid)
-    assert cp.CAP_RIBS >= 3 and 0.1 <= cp.CAP_RIB_INTERFERENCE <= 0.3
+    # v2 printed with +0.2: the caps came out slightly too big (Richard, 2026-12-24);
+    # the printed recess runs a little undersize, which gives the ribs their grip
+    assert cp.CAP_RIBS >= 3 and 0.0 <= cp.CAP_RIB_INTERFERENCE <= 0.1
 
 
 def test_ribs_taper_at_the_back_end_so_the_cap_starts_by_hand():
