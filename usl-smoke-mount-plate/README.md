@@ -20,7 +20,7 @@ own screw ears are not used. The USL-Smoke's mount plate screws to four M3 heat-
 | back pocket | 64 × 100 × 1.5 | lets the plate sit flat if the box rim sticks out past the drywall |
 | M3 inserts | ⌀4.4 × 4.7 deep, on a 50 mm square | Bambu M3 × 5 × 4 inserts; 50 mm read off the USL drill template |
 | ceiling screws | 4 × ⌀3.4, 90° countersink ⌀6.5, at ±52 / ±52 | the M3 wood screws and anchors from the USL box, one per corner; hole edge ≥ 20 mm from the box whichever way it is turned |
-| screw caps | recess ⌀8.5 × 2.6 over each countersink; cap ⌀8.2 × 2 with 6 crush ribs to ⌀8.9, tapered at the back end | press in flush over the screw heads; the 0.6 mm left behind the cap clears a head left a little proud; pry out with a knife tip to remove |
+| screw caps | recess ⌀8.5 × 2.6 over each countersink; cap ⌀8.2 × 2 with 6 crush ribs to ⌀8.5 (the printed recess runs undersize; +0.2 printed too big), tapered at the back end | press in flush over the screw heads; the 0.6 mm left behind the cap clears a head left a little proud; pry out with a knife tip to remove |
 
 **Screw length for the USL mount plate:** the M3 screws must be no longer than
 the USL plate's thickness at its screw holes + 4.5 mm. The long M3 machine
@@ -49,8 +49,9 @@ test ring first.
    with the screws you mean to use. The holes must line up, and no screw tip may
    come through the back of the ring.
 2. **The plate and caps:** white PLA Tough+, front face down on the textured
-   PEI plate, 0.20 mm layers, 4 walls, 15% infill, no supports. Print the caps
-   with the plate so the faces match.
+   PEI plate, 0.20 mm layers, 4 walls, 15% infill, no supports. Give the caps
+   a 5 mm outer brim: without one, two of four came loose and went to
+   spaghetti. A caps-only reprint takes a few minutes.
 
 ## Installing
 

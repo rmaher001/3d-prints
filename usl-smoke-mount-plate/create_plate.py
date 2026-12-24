@@ -48,7 +48,7 @@ CAP_D = 8.5             # recess on the front, above the countersink
 CAP_DEPTH = 2.0         # = cap thickness, so the cap sits flush with the face
 CAP_CLEAR = 0.15        # cap body radius under the recess: slides in
 CAP_RIBS = 6            # crush ribs round the cap edge
-CAP_RIB_INTERFERENCE = 0.2   # ribs reach this far past the recess wall: press fit
+CAP_RIB_INTERFERENCE = 0.0   # ribs reach the nominal recess wall; the printed recess runs undersize, so they grip (+0.2 printed too big)
 CAP_RIB_R = 0.5
 CAP_RIB_LEAD = 0.6         # ribs taper to nothing over the back end: starts by hand
 CAP_RELIEF = 0.6        # recess runs on past the cap, so a proud screw head misses it
